@@ -2,7 +2,10 @@ package itmo.is.dto;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter @Setter
 public class LocationDto {
     @Min(0)
     private Long id;
