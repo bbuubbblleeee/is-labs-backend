@@ -1,15 +1,74 @@
 package itmo.is.model;
 
+import jakarta.persistence.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Date;
+
+@Entity
 public class Organization {
-    private long id; //Значение поля должно быть больше 0, Значение этого поля должно быть уникальным, Значение этого поля должно генерироваться автоматически
-    private String name; //Поле не может быть null, Строка не может быть пустой
-    private Coordinates coordinates; //Поле не может быть null
-    private java.util.Date creationDate; //Поле не может быть null, Значение этого поля должно генерироваться автоматически
-    private Address officialAddress; //Поле может быть null
-    private double annualTurnover; //Значение поля должно быть больше 0
-    private long employeesCount; //Значение поля должно быть больше 0
-    private Double rating; //Поле может быть null, Значение поля должно быть больше 0
-    private String fullName; //Строка не может быть пустой, Длина строки не должна быть больше 1118, Поле не может быть null
-    private OrganizationType type; //Поле может быть null
-    private Address postalAddress; //Поле не может быть null
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private long id;
+
+    @NotBlank
+    @Column(nullable = false)
+    private String name;
+
+
+    @NotNull
+    @Valid
+    @ManyToOne
+    @JoinColumn(nullable = false)
+    private Coordinates coordinates;
+
+    @NotNull
+    @Column(nullable = false)
+    private Date creationDate; //Значение этого поля должно генерироваться автоматически
+
+
+    @Nullable
+    @Valid
+    @ManyToOne
+    @JoinColumn
+    private Address officialAddress;
+
+    @Positive
+    @Column(check = @CheckConstraint(name = "check_annual_turnover_positive",
+                    constraint = "annual_turnover > 0"))
+    private double annualTurnover;
+
+    @Positive
+    @Column(check = @CheckConstraint(name = "check_employees_count_positive",
+            constraint = "employees_count > 0"))
+    private long employeesCount;
+
+    @Nullable
+    @Positive
+    @Column(nullable = true,
+            check = @CheckConstraint(name = "check_rating_positive",
+                    constraint = "rating > 0"))
+    private Double rating;
+
+    @NotBlank
+    @Size(max = 1118)
+    @Column(nullable = false,
+            length = 1118)
+    private String fullName;
+
+    @Nullable
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = true)
+    private OrganizationType type;
+
+    @NotNull
+    @Valid
+    @ManyToOne
+    @JoinColumn(nullable = false)
+    private Address postalAddress;
 }
