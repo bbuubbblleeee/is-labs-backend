@@ -1,4 +1,4 @@
-package itmo.is.dto.resolver;
+package itmo.is.service.resolver;
 
 
 public interface Resolver<M, D> {

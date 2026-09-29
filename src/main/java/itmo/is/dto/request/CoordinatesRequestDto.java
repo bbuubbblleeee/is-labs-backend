@@ -1,4 +1,4 @@
-package itmo.is.dto;
+package itmo.is.dto.request;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Getter @Setter
-public class CoordinatesDto {
+public class CoordinatesRequestDto {
     @Min(0)
     private Long id;
 

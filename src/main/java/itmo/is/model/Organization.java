@@ -6,14 +6,20 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import lombok.*;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Date;
 
 @Entity
+@Builder
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Organization {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(columnDefinition = "BIGSERIAL")
     private long id;
 
     @NotBlank
@@ -35,29 +41,29 @@ public class Organization {
     @Nullable
     @Valid
     @ManyToOne
-    @JoinColumn
+    @JoinColumn(name = "official_address_id")
     private Address officialAddress;
 
     @Positive
-    @Column(check = @CheckConstraint(name = "check_annual_turnover_positive",
-                    constraint = "annual_turnover > 0"))
+    @Column(name = "annual_turnover",
+            columnDefinition = "DOUBLE PRECISION CHECK (annual_turnover > 0)")
     private double annualTurnover;
 
     @Positive
-    @Column(check = @CheckConstraint(name = "check_employees_count_positive",
-            constraint = "employees_count > 0"))
+    @Column(name = "employees_count",
+            columnDefinition = "BIGINT CHECK (employees_count > 0)")
     private long employeesCount;
 
     @Nullable
     @Positive
     @Column(nullable = true,
-            check = @CheckConstraint(name = "check_rating_positive",
-                    constraint = "rating > 0"))
+            columnDefinition = "DOUBLE PRECISION CHECK (rating > 0)")
     private Double rating;
 
     @NotBlank
     @Size(max = 1118)
-    @Column(nullable = false,
+    @Column(name = "full_name",
+            nullable = false,
             length = 1118)
     private String fullName;
 
@@ -69,6 +75,7 @@ public class Organization {
     @NotNull
     @Valid
     @ManyToOne
-    @JoinColumn(nullable = false)
+    @JoinColumn(name = "postal_address_id",
+            nullable = false)
     private Address postalAddress;
 }

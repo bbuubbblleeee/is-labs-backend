@@ -1,4 +1,4 @@
-package itmo.is.dto;
+package itmo.is.dto.request;
 
 import itmo.is.model.OrganizationType;
 import jakarta.validation.Valid;
@@ -17,11 +17,11 @@ public class OrganizationRequestDto {
 
     @NotNull
     @Valid
-    private CoordinatesDto coordinatesDto;
+    private CoordinatesRequestDto coordinates;
 
     @Nullable
     @Valid
-    private AddressDto officialAddressDto;
+    private AddressRequestDto officialAddress;
 
     @Positive
     private double annualTurnover;
@@ -42,5 +42,5 @@ public class OrganizationRequestDto {
 
     @NotNull
     @Valid
-    private AddressDto postalAddressDto;
+    private AddressRequestDto postalAddress;
 }

@@ -10,10 +10,12 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 @ComponentScan(
         basePackages = "itmo.is",
-        excludeFilters = @ComponentScan.Filter(type = FilterType.ANNOTATION,
-                classes = {RestController.class, WebConfig.class})
+        excludeFilters = {
+                @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = RestController.class),
+                @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebConfig.class)
+        }
 )
 @Import(PersistenceConfig.class)
-public class RootConfig implements WebMvcConfigurer {
+public class RootConfig {
 
 }

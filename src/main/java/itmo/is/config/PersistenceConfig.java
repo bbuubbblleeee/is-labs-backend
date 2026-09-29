@@ -30,25 +30,16 @@ public class PersistenceConfig {
     @Value("${db.password}")
     private String password;
 
-    @Value("${db.pool.maxSize}")
-    private int maximumPoolSize;
-
-    @Value("${db.pool.minimumIdle}")
-    private int minimumIdle;
-
-    @Value("${db.pool.connectionTimeout}")
-    private long connectionTimeout;
-
     @Bean(destroyMethod = "close")
-    public DataSource dataSource() {
+    public HikariDataSource dataSource() {
         HikariConfig config = new HikariConfig();
         config.setDriverClassName("org.postgresql.Driver");
         config.setJdbcUrl(url);
         config.setUsername(username);
         config.setPassword(password);
-        config.setMaximumPoolSize(maximumPoolSize);
-        config.setMinimumIdle(minimumIdle);
-        config.setConnectionTimeout(connectionTimeout);
+        config.setMaximumPoolSize(10);
+        config.setMinimumIdle(2);
+        config.setConnectionTimeout(10000);
         return new HikariDataSource(config);
     }
 
@@ -63,9 +54,13 @@ public class PersistenceConfig {
         Map<String, Object> properties = new HashMap<>();
         properties.put("eclipselink.weaving", "false");
         properties.put("eclipselink.target-database", "PostgreSQL");
-        properties.put("eclipselink.ddl-generation", "create-or-extend-tables");
+        properties.put("eclipselink.ddl-generation", "drop-and-create-tables");
         properties.put("eclipselink.ddl-generation.output-mode", "database");
         properties.put("jakarta.persistence.validation.mode", "CALLBACK");
+        properties.put("eclipselink.deploy-on-startup", "true");
+        properties.put("eclipselink.logging.level", "FINE");
+        properties.put("eclipselink.logging.level.sql", "FINE");
+        properties.put("eclipselink.logging.parameters", "true");
         emf.setJpaPropertyMap(properties);
         return emf;
     }
