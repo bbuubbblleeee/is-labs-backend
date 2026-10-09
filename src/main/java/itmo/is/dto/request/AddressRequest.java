@@ -7,13 +7,13 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Getter @Setter
-public class AddressRequestDto {
+public class AddressRequest {
     @Min(0)
     private Long id;
     private String street;
 
     @Valid
-    private LocationRequestDto town;
+    private LocationRequest town;
 
     @AssertTrue(message = "При заполнении адреса нужно выбрать либо существующий объект, либо ввести улицу/город")
     public boolean isValid() {

@@ -1,15 +1,16 @@
 package itmo.is.controller;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController()
 @RequestMapping("/organizations")
 public class OrganizationController {
-
-    @GetMapping
-    public String getOrganizations() {
-        return "Organizations";
-    }
+//
+//    @GetMapping("/{id}")
+//    public String getOrganizations(@PathVariable long id) {
+//        return "";
+//    }
 }

@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Getter @Setter
-public class CoordinatesRequestDto {
+public class CoordinatesRequest {
     @Min(0)
     private Long id;
 

@@ -1,8 +1,8 @@
-package itmo.is.service.resolver;
+package itmo.is.dto.mapper;
 
 import itmo.is.dao.AddressDao;
-import itmo.is.dto.request.AddressRequestDto;
-import itmo.is.dto.request.LocationRequestDto;
+import itmo.is.dto.request.AddressRequest;
+import itmo.is.dto.request.LocationRequest;
 import itmo.is.model.Address;
 import itmo.is.model.Location;
 import lombok.RequiredArgsConstructor;
@@ -10,17 +10,17 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class AddressResolver implements Resolver<Address, AddressRequestDto> {
+public class AddressMapper implements Mapper<Address, AddressRequest> {
     private final AddressDao addressDao;
-    private final LocationResolver locationResolver;
+    private final LocationMapper locationMapper;
 
     @Override
-    public Address resolve(AddressRequestDto addressDto) {
+    public Address mapToModel(AddressRequest addressDto) {
         if (addressDto.getId() == null) {
-            LocationRequestDto locationRequestDto = addressDto.getTown();
+            LocationRequest locationRequest = addressDto.getTown();
             Location town = null;
-            if (locationRequestDto != null) {
-                town = locationResolver.resolve(addressDto.getTown());
+            if (locationRequest != null) {
+                town = locationMapper.mapToModel(addressDto.getTown());
             }
 
             return Address.builder()

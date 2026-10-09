@@ -4,8 +4,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Getter @Setter
-public class AddressResponseDto {
+public class AddressResponse {
     private Long id;
     private String street;
-    private LocationResponseDto town;
+    private LocationResponse town;
 }

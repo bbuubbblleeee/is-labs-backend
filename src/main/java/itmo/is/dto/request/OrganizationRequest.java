@@ -11,17 +11,17 @@ import lombok.Setter;
 import org.jspecify.annotations.Nullable;
 
 @Getter @Setter
-public class OrganizationRequestDto {
+public class OrganizationRequest {
     @NotBlank
     private String name;
 
     @NotNull
     @Valid
-    private CoordinatesRequestDto coordinates;
+    private CoordinatesRequest coordinates;
 
     @Nullable
     @Valid
-    private AddressRequestDto officialAddress;
+    private AddressRequest officialAddress;
 
     @Positive
     private double annualTurnover;
@@ -42,5 +42,5 @@ public class OrganizationRequestDto {
 
     @NotNull
     @Valid
-    private AddressRequestDto postalAddress;
+    private AddressRequest postalAddress;
 }

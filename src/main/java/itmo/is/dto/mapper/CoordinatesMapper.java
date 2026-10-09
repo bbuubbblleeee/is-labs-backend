@@ -1,18 +1,18 @@
-package itmo.is.service.resolver;
+package itmo.is.dto.mapper;
 
 import itmo.is.dao.CoordinatesDao;
-import itmo.is.dto.request.CoordinatesRequestDto;
+import itmo.is.dto.request.CoordinatesRequest;
 import itmo.is.model.Coordinates;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class CoordinatesResolver implements Resolver<Coordinates, CoordinatesRequestDto> {
+public class CoordinatesMapper implements Mapper<Coordinates, CoordinatesRequest> {
     private final CoordinatesDao coordinatesDao;
 
     @Override
-    public Coordinates resolve(CoordinatesRequestDto coordinatesDto) {
+    public Coordinates mapToModel(CoordinatesRequest coordinatesDto) {
         if (coordinatesDto.getId() == null) {
             return Coordinates.builder()
                     .x(coordinatesDto.getX())

@@ -4,7 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Getter @Setter
-public class LocationResponseDto {
+public class LocationResponse {
     private Long id;
     private Integer x;
     private Float y;
