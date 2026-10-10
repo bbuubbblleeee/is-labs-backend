@@ -24,6 +24,7 @@ public class Address {
 
     @Nullable
     @Valid
-    @ManyToOne
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinColumn(columnDefinition = "BIGINT NULL")
     private Location town;
 }

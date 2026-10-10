@@ -14,6 +14,7 @@ import java.util.Date;
 @Entity
 @Builder
 @Getter
+@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Organization {
@@ -29,35 +30,33 @@ public class Organization {
 
     @NotNull
     @Valid
-    @ManyToOne
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @JoinColumn(nullable = false)
     private Coordinates coordinates;
 
     @NotNull
     @Column(nullable = false)
-    private Date creationDate; //Значение этого поля должно генерироваться автоматически
-
+    private Date creationDate;
 
     @Nullable
     @Valid
-    @ManyToOne
-    @JoinColumn(name = "official_address_id")
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinColumn(name = "official_address_id", columnDefinition = "BIGINT NULL")
     private Address officialAddress;
 
     @Positive
     @Column(name = "annual_turnover",
-            columnDefinition = "DOUBLE PRECISION CHECK (annual_turnover > 0)")
+            columnDefinition = "DOUBLE PRECISION NOT NULL CHECK (annual_turnover > 0)")
     private double annualTurnover;
 
     @Positive
     @Column(name = "employees_count",
-            columnDefinition = "BIGINT CHECK (employees_count > 0)")
+            columnDefinition = "BIGINT NOT NULL CHECK (employees_count > 0)")
     private long employeesCount;
 
     @Nullable
     @Positive
-    @Column(nullable = true,
-            columnDefinition = "DOUBLE PRECISION CHECK (rating > 0)")
+    @Column(columnDefinition = "DOUBLE PRECISION CHECK (rating > 0)")
     private Double rating;
 
     @NotBlank
@@ -69,13 +68,18 @@ public class Organization {
 
     @Nullable
     @Enumerated(EnumType.STRING)
-    @Column(nullable = true)
+    @Column
     private OrganizationType type;
 
     @NotNull
     @Valid
-    @ManyToOne
+    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @JoinColumn(name = "postal_address_id",
             nullable = false)
     private Address postalAddress;
+
+    @PrePersist
+    void onCreate() {
+        this.creationDate = new Date();
+    }
 }

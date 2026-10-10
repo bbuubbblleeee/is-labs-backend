@@ -1,12 +1,14 @@
 package itmo.is.dto.response;
 
 import itmo.is.model.OrganizationType;
+import lombok.Builder;
 import lombok.Getter;
-import lombok.Setter;
+import lombok.NoArgsConstructor;
 
 import java.util.Date;
 
-@Getter @Setter
+@Getter
+@NoArgsConstructor
 public class OrganizationResponse {
     private long id;
     private String name;

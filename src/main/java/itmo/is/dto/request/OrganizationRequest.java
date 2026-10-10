@@ -6,41 +6,44 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import org.jspecify.annotations.Nullable;
 
-@Getter @Setter
-public class OrganizationRequest {
-    @NotBlank
-    private String name;
+@Builder
+public record OrganizationRequest (
+        @NotBlank
+        String name,
 
-    @NotNull
-    @Valid
-    private CoordinatesRequest coordinates;
+        @NotNull
+        @Valid
+        CoordinatesRequest coordinates,
 
-    @Nullable
-    @Valid
-    private AddressRequest officialAddress;
+        @Nullable
+        @Valid
+        AddressRequest officialAddress,
 
-    @Positive
-    private double annualTurnover;
+        @Positive
+        @NotNull
+        Double annualTurnover,
 
-    @Positive
-    private long employeesCount;
+        @Positive
+        @NotNull
+        Long employeesCount,
 
-    @Nullable
-    @Positive
-    private Double rating;
+        @Nullable
+        @Positive
+        Double rating,
 
-    @NotBlank
-    @Size(max = 1118)
-    private String fullName;
+        @NotBlank
+        @Size(max = 1118)
+        String fullName,
 
-    @Nullable
-    private OrganizationType type;
+        @Nullable
+        OrganizationType type,
 
-    @NotNull
-    @Valid
-    private AddressRequest postalAddress;
-}
+        @NotNull
+        @Valid
+        AddressRequest postalAddress
+){}

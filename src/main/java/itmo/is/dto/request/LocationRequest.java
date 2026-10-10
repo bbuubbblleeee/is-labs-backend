@@ -2,22 +2,26 @@ package itmo.is.dto.request;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.NotNull;
+import lombok.Builder;
 
-@Getter @Setter
-public class LocationRequest {
-    @Min(0)
-    private Long id;
+@Builder
+public record LocationRequest(
+        @Min(0)
+        Long id,
 
-    private Integer x;
+        @NotNull
+        Integer x,
 
-    private Float y;
+        @NotNull
+        Float y,
 
-    private Long z;
+        @NotNull
+        Long z
+) {
 
     @AssertTrue(message = "При заполнении локации нужно выбрать либо существующий объект, либо ввести x, y и z")
-    public boolean isValid() {
+    public boolean isLocationValid() {
         return id != null || (x != null && y != null && z != null);
     }
 }

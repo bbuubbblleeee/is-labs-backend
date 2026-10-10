@@ -11,10 +11,6 @@ public class LocationDao {
     @PersistenceContext
     private EntityManager em;
     public Location findById(Long id) {
-        Location location = em.find(Location.class, id);
-        if (location == null) {
-            throw new EntityNotFoundException(String.format("Локация с id = %d не была найдена", id));
-        }
-        return location;
+        return em.find(Location.class, id);
     }
 }

@@ -1,9 +1,10 @@
 package itmo.is.dto.response;
 
 import lombok.Getter;
-import lombok.Setter;
+import lombok.NoArgsConstructor;
 
-@Getter @Setter
+@Getter
+@NoArgsConstructor
 public class AddressResponse {
     private Long id;
     private String street;

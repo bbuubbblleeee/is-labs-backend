@@ -18,12 +18,11 @@ public class Coordinates {
     private long id;
 
     @Min(-558)
-    @Column(columnDefinition = "BIGINT CHECK (x > -559)")
+    @Column(columnDefinition = "BIGINT NOT NULL CHECK (x > -559)")
     private long x;
 
     @NotNull
     @DecimalMin(value = "-999", inclusive = false)
-    @Column(nullable = false,
-            columnDefinition = "BIGINT CHECK (x > -999)")
+    @Column(columnDefinition = "BIGINT NOT NULL CHECK (x > -999)")
     private Double y;
 }

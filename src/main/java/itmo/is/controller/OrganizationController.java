@@ -1,16 +1,51 @@
 package itmo.is.controller;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import itmo.is.dto.request.OrganizationRequest;
+import itmo.is.dto.response.OrganizationResponse;
+import itmo.is.service.OrganizationService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.stream.Collectors;
 
 @RestController()
-@RequestMapping("/organizations")
+@RequiredArgsConstructor
+@RequestMapping("/api/organizations")
 public class OrganizationController {
-//
-//    @GetMapping("/{id}")
-//    public String getOrganizations(@PathVariable long id) {
-//        return "";
-//    }
+    private final OrganizationService organizationService;
+
+    @GetMapping("/{id}")
+    public OrganizationResponse getOrganization(@PathVariable Long id) {
+        return organizationService.getById(id);
+    }
+
+    @PostMapping
+    public OrganizationResponse createOrganization(@RequestBody @Valid OrganizationRequest request,
+                                                   BindingResult result) {
+        checkIfBindingResultHasErrors(result);
+        return organizationService.save(request);
+    }
+
+    @PutMapping("/{id}")
+    public OrganizationResponse updateOrganization(@PathVariable Long id,
+                                                   @RequestBody @Valid OrganizationRequest request,
+                                                   BindingResult result) {
+        checkIfBindingResultHasErrors(result);
+        return organizationService.update(id, request);
+    }
+
+    public void deleteOrganization(@PathVariable Long id) {
+        organizationService.removeById(id);
+    }
+
+    private void checkIfBindingResultHasErrors(BindingResult result) {
+        if (result.hasErrors()) {
+            String errorMessage = result.getFieldErrors().stream()
+                    .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                    .collect(Collectors.joining(", "));
+            throw new IllegalArgumentException(errorMessage);
+        }
+    }
 }

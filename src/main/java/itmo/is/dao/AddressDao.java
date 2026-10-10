@@ -11,10 +11,6 @@ public class AddressDao {
     @PersistenceContext
     private EntityManager em;
     public Address findById(Long id) {
-        Address address = em.find(Address.class, id);
-        if (address == null) {
-            throw new EntityNotFoundException(String.format("Адрес с id = %d не был найден", id));
-        }
-        return address;
+        return em.find(Address.class, id);
     }
 }

@@ -1,11 +1,12 @@
 package itmo.is.dto.response;
 
 import lombok.Getter;
-import lombok.Setter;
+import lombok.NoArgsConstructor;
 
-@Getter @Setter
+@Getter
+@NoArgsConstructor
 public class CoordinatesResponse {
     private Long id;
-    private Long x;
+    private long x;
     private Double y;
 }

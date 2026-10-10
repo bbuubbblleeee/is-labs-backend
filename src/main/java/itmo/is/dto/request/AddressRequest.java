@@ -3,20 +3,23 @@ package itmo.is.dto.request;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Builder;
+import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.PropertySource;
 
-@Getter @Setter
-public class AddressRequest {
-    @Min(0)
-    private Long id;
-    private String street;
+@Builder
+public record AddressRequest(
+        @Min(0)
+        Long id,
+        String street,
 
-    @Valid
-    private LocationRequest town;
+        @Nullable
+        @Valid
+        LocationRequest town) {
 
     @AssertTrue(message = "При заполнении адреса нужно выбрать либо существующий объект, либо ввести улицу/город")
-    public boolean isValid() {
+    public boolean isAddressValid() {
         return id != null || street != null;
     }
 }

@@ -3,28 +3,24 @@ package itmo.is.dto.request;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.NotNull;
+import lombok.Builder;
 
-@Getter @Setter
-public class CoordinatesRequest {
-    @Min(0)
-    private Long id;
+@Builder
+public record CoordinatesRequest(
+        @Min(0)
+        Long id,
 
-    @Min(-558)
-    private Long x;
+        @Min(-558)
+        Long x,
 
-    @DecimalMin(value = "-999", inclusive = false)
-    private Double y;
-
+        @NotNull
+        @DecimalMin(value = "-999", inclusive = false)
+        Double y
+) {
 
     @AssertTrue(message = "При заполнении координат нужно выбрать либо существующий объект, либо ввести x и y")
-    public boolean isValid() {
+    public boolean getIfCoordinatesValid() {
         return id != null || (x != null && y != null);
     }
-
-
-
-
-
 }

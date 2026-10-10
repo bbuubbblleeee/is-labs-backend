@@ -19,6 +19,7 @@ dependencies {
     implementation 'org.eclipse.persistence:org.eclipse.persistence.jpa:5.0.0'
     implementation 'org.postgresql:postgresql:42.7.7'
     implementation 'com.zaxxer:HikariCP:6.3.0'
+    implementation("org.modelmapper:modelmapper:3.2.6")
     compileOnly 'org.projectlombok:lombok:1.18.48'
     annotationProcessor 'org.projectlombok:lombok:1.18.48'
 
@@ -34,4 +35,8 @@ war {
 
 test {
     useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs << '-parameters'
 }

@@ -19,9 +19,9 @@ public class Location {
     @Column(nullable = false)
     private Integer x;
 
-    @Column
+    @Column(nullable = false)
     private float y;
 
-    @Column
+    @Column(nullable = false)
     private long z;
 }
