@@ -1,11 +1,11 @@
 package itmo.is.dao;
 
 import itmo.is.model.Address;
-import itmo.is.model.Coordinates;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 
 @Repository
 public class AddressDao {
@@ -18,4 +18,11 @@ public class AddressDao {
     public void save(Address address) {
         em.persist(address);
     }
+
+//    public List<Address> findAll() {
+//        List<Address> rows = em.createQuery(
+//                        "SELECT o.officialAddress, COUNT(o) FROM Organization o GROUP BY o.officialAddress.id",
+//                        Address[].class)
+//                .getResultList();
+//    }
 }

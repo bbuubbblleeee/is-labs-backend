@@ -1,18 +1,17 @@
 package itmo.is.service;
 
-import itmo.is.dao.CoordinatesDao;
 import itmo.is.dao.LocationDao;
-import itmo.is.dto.request.CoordinatesRequest;
 import itmo.is.dto.request.LocationRequest;
-import itmo.is.dto.response.CoordinatesResponse;
 import itmo.is.dto.response.LocationResponse;
-import itmo.is.mapper.CoordinatesMapper;
+import itmo.is.exception.ResourceNotFoundException;
 import itmo.is.mapper.LocationMapper;
-import itmo.is.model.Coordinates;
 import itmo.is.model.Location;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 
 @Service
@@ -22,10 +21,29 @@ public class LocationService {
     private final LocationDao locationDao;
     private final LocationMapper locationMapper;
 
+
     public LocationResponse save(LocationRequest request) {
-        Location location = locationMapper.toEntity(request);
+        // todo: сейчас если есть id, то возвращается существующий объект, а в идеале новый создавать
+
+        Location location = resolve(request);
         locationDao.save(location);
         return locationMapper.toResponse(location);
+    }
+
+    public @Nullable Location resolve(@Nullable LocationRequest request) {
+        if (request == null) {
+            return null;
+        }
+        if (request.id() == null) {
+            Location location = locationMapper.toEntity(request);
+            locationDao.save(location);
+            return location;
+        }
+        Location location = locationDao.findById(request.id());
+        if (location == null) {
+            throw new ResourceNotFoundException("location.id", request.id());
+        }
+        return location;
     }
 
 }

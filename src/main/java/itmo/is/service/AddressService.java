@@ -1,18 +1,19 @@
 package itmo.is.service;
 
 import itmo.is.dao.AddressDao;
-import itmo.is.dao.CoordinatesDao;
 import itmo.is.dto.request.AddressRequest;
-import itmo.is.dto.request.CoordinatesRequest;
 import itmo.is.dto.response.AddressResponse;
-import itmo.is.dto.response.CoordinatesResponse;
+import itmo.is.dto.response.AddressWithUsageResponse;
+import itmo.is.exception.ResourceNotFoundException;
 import itmo.is.mapper.AddressMapper;
-import itmo.is.mapper.CoordinatesMapper;
 import itmo.is.model.Address;
-import itmo.is.model.Coordinates;
+import itmo.is.model.Location;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -20,11 +21,33 @@ import org.springframework.transaction.annotation.Transactional;
 public class AddressService {
     private final AddressDao addressDao;
     private final AddressMapper addressMapper;
+    private final LocationService locationService;
 
     public AddressResponse save(AddressRequest request) {
-        Address address = addressMapper.toEntity(request);
+        // todo: сейчас если есть id, то возвращается существующий объект, а в идеале новый создавать
+        Address address = resolve(request);
         addressDao.save(address);
         return addressMapper.toResponse(address);
+    }
+
+//    public List<AddressWithUsageResponse> findAll(){
+//    }
+
+    public @Nullable Address resolve(@Nullable AddressRequest request) {
+        if (request == null) {
+            return null;
+        }
+        if (request.id() == null) {
+            Location location = locationService.resolve(request.town());
+            Address address = addressMapper.toEntity(request, location);
+            addressDao.save(address);
+            return address;
+        }
+        Address address = addressDao.findById(request.id());
+        if (address == null) {
+            throw new ResourceNotFoundException("address.id", request.id());
+        }
+        return address;
     }
 
 }

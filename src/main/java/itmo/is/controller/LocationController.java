@@ -1,10 +1,7 @@
 package itmo.is.controller;
 
-import itmo.is.dto.request.CoordinatesRequest;
 import itmo.is.dto.request.LocationRequest;
-import itmo.is.dto.response.CoordinatesResponse;
 import itmo.is.dto.response.LocationResponse;
-import itmo.is.service.CoordinatesService;
 import itmo.is.service.LocationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

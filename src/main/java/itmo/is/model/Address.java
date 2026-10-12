@@ -25,7 +25,7 @@ public class Address {
     private long id;
 
     @NotNull
-    @Column(nullable = false)
+    @Column(columnDefinition = "TEXT NOT NULL")
     private String street;
 
     @Nullable

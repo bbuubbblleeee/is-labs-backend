@@ -2,12 +2,13 @@ package itmo.is.controller;
 
 import itmo.is.dto.request.CoordinatesRequest;
 import itmo.is.dto.response.CoordinatesResponse;
-import itmo.is.dto.response.OrganizationResponse;
 import itmo.is.service.CoordinatesService;
-import itmo.is.service.OrganizationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/coordinates")

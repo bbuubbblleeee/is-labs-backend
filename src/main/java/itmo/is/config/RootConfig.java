@@ -1,13 +1,8 @@
 package itmo.is.config;
 
-import itmo.is.dto.request.OrganizationRequest;
-import itmo.is.model.Organization;
-import lombok.Builder;
-import org.modelmapper.config.Configuration.AccessLevel;
-
 import org.modelmapper.ModelMapper;
+import org.modelmapper.config.Configuration.AccessLevel;
 import org.modelmapper.convention.MatchingStrategies;
-import org.modelmapper.spi.MatchingStrategy;
 import org.springframework.context.annotation.*;
 import org.springframework.web.bind.annotation.RestController;
 

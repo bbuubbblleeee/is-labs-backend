@@ -1,13 +1,12 @@
 package itmo.is.dto.request;
 
 import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import lombok.Builder;
 
 @Builder
 public record LocationRequest(
-        @Min(0)
+        @Positive
         Long id,
         Integer x,
         Float y,

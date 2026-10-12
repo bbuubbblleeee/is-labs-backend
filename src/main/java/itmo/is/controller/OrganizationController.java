@@ -5,11 +5,7 @@ import itmo.is.dto.response.OrganizationResponse;
 import itmo.is.service.OrganizationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
 @RequiredArgsConstructor
@@ -24,7 +20,7 @@ public class OrganizationController {
 
     @GetMapping("/{id}")
     public OrganizationResponse getOrganization(@PathVariable Long id) {
-        return organizationService.getById(id);
+        return organizationService.findById(id);
     }
 
     @PostMapping

@@ -1,6 +1,5 @@
 package itmo.is.mapper;
 
-import itmo.is.dao.AddressDao;
 import itmo.is.dto.request.AddressRequest;
 import itmo.is.dto.response.AddressResponse;
 import itmo.is.model.Address;
@@ -12,27 +11,19 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class AddressMapper implements Mapper<Address, AddressRequest, AddressResponse> {
-    private final AddressDao addressDao;
-    private final LocationMapper locationMapper;
+public class AddressMapper {
     private final ModelMapper modelMapper;
 
-    @Override
-    public @Nullable Address toEntity(@Nullable AddressRequest addressRequest) {
+    public @Nullable Address toEntity(@Nullable AddressRequest addressRequest, Location town) {
         if (addressRequest == null) {
             return null;
         }
-        if (addressRequest.id() == null) {
-            Location town = locationMapper.toEntity(addressRequest.town());
-            return Address.builder()
-                    .street(addressRequest.street())
-                    .town(town)
-                    .build();
-        }
-        return addressDao.findById(addressRequest.id());
+        return Address.builder()
+                .street(addressRequest.street())
+                .town(town)
+                .build();
     }
 
-    @Override
     public AddressResponse toResponse(Address address) {
         return modelMapper.map(address, AddressResponse.class);
     }

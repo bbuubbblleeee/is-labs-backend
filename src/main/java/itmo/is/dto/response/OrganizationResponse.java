@@ -1,7 +1,6 @@
 package itmo.is.dto.response;
 
 import itmo.is.model.OrganizationType;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
