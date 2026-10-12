@@ -3,13 +3,16 @@ package itmo.is.service;
 import itmo.is.dao.OrganizationDao;
 import itmo.is.dto.request.OrganizationFilter;
 import itmo.is.dto.request.OrganizationRequest;
+import itmo.is.dto.request.UpdateOrganizationAddressRequest;
 import itmo.is.dto.response.OrganizationFilterResponse;
 import itmo.is.dto.response.OrganizationResponse;
+import itmo.is.dto.response.RatingGroupResponse;
 import itmo.is.exception.ResourceNotFoundException;
 import itmo.is.mapper.OrganizationMapper;
 import itmo.is.model.Address;
 import itmo.is.model.Coordinates;
 import itmo.is.model.Organization;
+import itmo.is.model.OrganizationType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -86,6 +89,46 @@ public class OrganizationService {
         Long totalElements = organizationDao.count(filter);
         int totalPages = totalElements == 0 ? 0 : Math.toIntExact((totalElements + filter.size() - 1) / filter.size());
         return organizationMapper.toFilterResponse(response, totalElements, totalPages, filter.page(), filter.size());
+    }
+
+    public List<RatingGroupResponse> findRatingGroups() {
+        return organizationDao.findRatingGroups();
+    }
+
+    public long findRatingLess(double rating) {
+        return organizationDao.findRatingLess(rating);
+    }
+
+    public List<OrganizationResponse> findTypeGreater(OrganizationType type) {
+        List<Organization> organizations = organizationDao.findTypeGreater(type);
+        List<OrganizationResponse> response = new ArrayList<>();
+        for (Organization organization : organizations) {
+            response.add(organizationMapper.toResponse(organization));
+        }
+        return response;
+    }
+
+    public List<OrganizationResponse> findWithTopTurnover() {
+        List<Organization> organizations = organizationDao.findWithTopTurnover(5);
+        List<OrganizationResponse> response = new ArrayList<>();
+        for (Organization organization : organizations) {
+            response.add(organizationMapper.toResponse(organization));
+        }
+        return response;
+    }
+
+    public List<OrganizationResponse> changeAddressOfTwoLargest(UpdateOrganizationAddressRequest request) {
+        Address address = addressService.resolve(request.getAddress());
+        List<Organization> organizations = organizationDao.findWithTopTurnover(2);
+        List<OrganizationResponse> response = new ArrayList<>();
+        for (Organization organization : organizations) {
+            switch (request.getTarget()){
+                case POSTAL -> organization.setPostalAddress(address);
+                case OFFICIAL -> organization.setOfficialAddress(address);
+            }
+            response.add(organizationMapper.toResponse(organization));
+        }
+        return response;
     }
 
 }

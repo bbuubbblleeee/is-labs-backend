@@ -2,12 +2,17 @@ package itmo.is.controller;
 
 import itmo.is.dto.request.OrganizationFilter;
 import itmo.is.dto.request.OrganizationRequest;
+import itmo.is.dto.request.UpdateOrganizationAddressRequest;
 import itmo.is.dto.response.OrganizationFilterResponse;
 import itmo.is.dto.response.OrganizationResponse;
+import itmo.is.dto.response.RatingGroupResponse;
+import itmo.is.model.OrganizationType;
 import itmo.is.service.OrganizationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -19,6 +24,33 @@ public class OrganizationController {
     public OrganizationFilterResponse findAll(@Valid OrganizationFilter filter) {
         return organizationService.findAll(filter);
     }
+
+    @GetMapping("/special/rating-groups")
+    public List<RatingGroupResponse> findRatingGroups() {
+        return organizationService.findRatingGroups();
+    }
+
+    @GetMapping("/special/rating-less")
+    public Long findRatingLess(@RequestParam("value") double rating) {
+        return organizationService.findRatingLess(rating);
+    }
+
+    @GetMapping("/special/type-greater")
+    public List<OrganizationResponse> findWithGreaterType(@RequestParam("type")OrganizationType type) {
+        return organizationService.findTypeGreater(type);
+    }
+
+    @GetMapping("/special/top-turnover")
+    public List<OrganizationResponse> findWithTopTurnover() {
+        return organizationService.findWithTopTurnover();
+    }
+
+    @PostMapping("/special/change-address-of-largest")
+    public List<OrganizationResponse> changeAddressOfTwoLargest(@RequestBody @Valid UpdateOrganizationAddressRequest request) {
+        return organizationService.changeAddressOfTwoLargest(request);
+    }
+
+
 
     @GetMapping("/{id}")
     public OrganizationResponse getOrganization(@PathVariable Long id) {

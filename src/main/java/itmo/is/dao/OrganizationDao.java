@@ -2,8 +2,10 @@ package itmo.is.dao;
 
 import itmo.is.dto.request.OrganizationFilter;
 import itmo.is.dto.response.OrganizationResponse;
+import itmo.is.dto.response.RatingGroupResponse;
 import itmo.is.model.Address;
 import itmo.is.model.Organization;
+import itmo.is.model.OrganizationType;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
@@ -11,6 +13,7 @@ import jakarta.persistence.criteria.*;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 @Repository
@@ -18,7 +21,11 @@ public class OrganizationDao {
     @PersistenceContext
     private EntityManager em;
     public Organization findById(Long id) {
-        return em.find(Organization.class, id);
+        return em.createQuery(
+                "SELECT o FROM Organization o WHERE o.id = :id",
+                Organization.class)
+                .setParameter("id", id)
+                .getSingleResult();
     }
 
     public void remove(Organization organization) {
@@ -28,6 +35,54 @@ public class OrganizationDao {
     public void save(Organization organization) {
         em.persist(organization);
     }
+
+    public List<RatingGroupResponse> findRatingGroups() {
+        List<Object[]> result = em.createQuery(
+                "SELECT o.rating, COUNT(o) FROM Organization o GROUP BY o.rating",
+                Object[].class).getResultList();
+        List<RatingGroupResponse> ratingGroups = new ArrayList<>();
+        for (Object[] row : result) {
+            ratingGroups.add(new RatingGroupResponse((Double) row[0], (Long) row[1]));
+        }
+        return ratingGroups;
+    }
+
+    public long findRatingLess(double rating) {
+        return em.createQuery(
+                "SELECT COUNT(o) FROM Organization o WHERE o.rating < :rating",
+                Long.class)
+                .setParameter("rating", rating).getSingleResult();
+    }
+
+    public List<Organization> findTypeGreater(OrganizationType type) {
+        List<OrganizationType> greater = Arrays.stream(OrganizationType.values())
+                .filter(t -> t.compareTo(type) > 0)
+                .toList();
+        return em.createQuery("""
+                SELECT o FROM Organization o
+                JOIN FETCH o.coordinates
+                LEFT JOIN FETCH o.officialAddress oa
+                LEFT JOIN FETCH oa.town
+                JOIN FETCH o.postalAddress pa
+                LEFT JOIN FETCH pa.town
+                WHERE o.type IN :types""", Organization.class).setParameter("types", greater).getResultList();
+    }
+
+    public List<Organization> findWithTopTurnover(int limit) {
+        return em.createQuery("""
+                SELECT o FROM Organization o
+                JOIN FETCH o.coordinates
+                LEFT JOIN FETCH o.officialAddress oa
+                LEFT JOIN FETCH oa.town
+                JOIN FETCH o.postalAddress pa
+                LEFT JOIN FETCH pa.town
+                ORDER BY o.annualTurnover, o.id desc""", Organization.class).setMaxResults(limit).getResultList();
+    }
+
+    public List<Organization> findAll() {
+        return em.createQuery("SELECT o FROM Organization o", Organization.class).getResultList();
+    }
+
 
     public List<Organization> findAll(OrganizationFilter filter) {
         CriteriaBuilder cb = em.getCriteriaBuilder();
