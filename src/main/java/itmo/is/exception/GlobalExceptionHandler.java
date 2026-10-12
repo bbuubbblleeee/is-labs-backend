@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
+        // BindException
     @ExceptionHandler(value = ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleException(ResourceNotFoundException exception) {
         ErrorResponse errorResponse = new ErrorResponse("Ресурс не найден",
