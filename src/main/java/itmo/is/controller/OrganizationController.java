@@ -8,13 +8,19 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.stream.Collectors;
 
-@RestController()
+@RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/organizations")
 public class OrganizationController {
     private final OrganizationService organizationService;
+
+//    @GetMapping
+//    public List<OrganizationResponse> findAll() {
+//
+//    }
 
     @GetMapping("/{id}")
     public OrganizationResponse getOrganization(@PathVariable Long id) {
@@ -22,30 +28,18 @@ public class OrganizationController {
     }
 
     @PostMapping
-    public OrganizationResponse createOrganization(@RequestBody @Valid OrganizationRequest request,
-                                                   BindingResult result) {
-        checkIfBindingResultHasErrors(result);
+    public OrganizationResponse createOrganization(@RequestBody @Valid OrganizationRequest request) {
         return organizationService.save(request);
     }
 
     @PutMapping("/{id}")
     public OrganizationResponse updateOrganization(@PathVariable Long id,
-                                                   @RequestBody @Valid OrganizationRequest request,
-                                                   BindingResult result) {
-        checkIfBindingResultHasErrors(result);
+                                                   @RequestBody @Valid OrganizationRequest request) {
         return organizationService.update(id, request);
     }
 
+    @DeleteMapping("/{id}")
     public void deleteOrganization(@PathVariable Long id) {
         organizationService.removeById(id);
-    }
-
-    private void checkIfBindingResultHasErrors(BindingResult result) {
-        if (result.hasErrors()) {
-            String errorMessage = result.getFieldErrors().stream()
-                    .map(error -> error.getField() + ": " + error.getDefaultMessage())
-                    .collect(Collectors.joining(", "));
-            throw new IllegalArgumentException(errorMessage);
-        }
     }
 }

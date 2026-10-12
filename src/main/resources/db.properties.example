@@ -1,6 +1,3 @@
 db.url=
 db.username=
 db.password=
-db.pool.maxSize=10
-db.pool.minimumIdle=2
-db.pool.connectionTimeout=10000

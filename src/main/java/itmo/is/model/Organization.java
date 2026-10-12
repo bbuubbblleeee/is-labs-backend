@@ -19,12 +19,18 @@ import java.util.Date;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Organization {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(columnDefinition = "BIGSERIAL")
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "org_seq_gen")
+    @SequenceGenerator(
+            name = "org_seq_gen",
+            sequenceName = "organization_seq",
+            initialValue = 1,
+            allocationSize = 1
+    )
+    @Column(columnDefinition = "BIGINT CHECK (id > 0)")
     private long id;
 
     @NotBlank
-    @Column(nullable = false)
+    @Column(columnDefinition = "TEXT NOT NULL CHECK (length(trim(name)) > 0)")
     private String name;
 
 
@@ -35,7 +41,7 @@ public class Organization {
     private Coordinates coordinates;
 
     @NotNull
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private Date creationDate;
 
     @Nullable
@@ -62,13 +68,12 @@ public class Organization {
     @NotBlank
     @Size(max = 1118)
     @Column(name = "full_name",
-            nullable = false,
-            length = 1118)
+            columnDefinition = "varchar(1118) NOT NULL CHECK (length(trim(full_name)) > 0)")
     private String fullName;
 
     @Nullable
     @Enumerated(EnumType.STRING)
-    @Column
+    @Column(columnDefinition = "varchar(32) CHECK (type IN ('COMMERCIAL', 'TRUST', 'OPEN_JOINT_STOCK_COMPANY'))")
     private OrganizationType type;
 
     @NotNull

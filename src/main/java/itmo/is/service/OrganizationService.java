@@ -1,6 +1,7 @@
 package itmo.is.service;
 
 import itmo.is.dao.OrganizationDao;
+import itmo.is.exception.ResourceNotFoundException;
 import itmo.is.mapper.OrganizationMapper;
 import itmo.is.dto.request.OrganizationRequest;
 import itmo.is.dto.response.OrganizationResponse;
@@ -44,7 +45,7 @@ public class OrganizationService {
     private Organization findById(Long id) {
         Organization organization = organizationDao.findById(id);
         if (organization == null) {
-            throw new EntityNotFoundException(String.format("Организация с id = %d не найдена", id));
+            throw new ResourceNotFoundException("organization.id", id);
         }
         return organization;
     }

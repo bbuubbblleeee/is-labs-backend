@@ -11,8 +11,14 @@ import lombok.*;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Location {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(columnDefinition = "BIGSERIAL")
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "loc_seq_gen")
+    @SequenceGenerator(
+            name = "loc_seq_gen",
+            sequenceName = "location_seq",
+            initialValue = 1,
+            allocationSize = 1
+    )
+    @Column(columnDefinition = "BIGINT CHECK (id > 0)")
     private long id;
 
     @NotNull

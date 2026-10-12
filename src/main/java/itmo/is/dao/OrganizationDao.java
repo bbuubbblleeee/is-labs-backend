@@ -21,12 +21,4 @@ public class OrganizationDao {
         em.persist(organization);
     }
 
-//    public void update(Organization organization) {
-//        em.merge(organization);
-//    }
-
-//    public List<Organization> findAll() {
-//        em.fin
-//    }
-
 }

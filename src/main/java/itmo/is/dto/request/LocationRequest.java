@@ -9,14 +9,8 @@ import lombok.Builder;
 public record LocationRequest(
         @Min(0)
         Long id,
-
-        @NotNull
         Integer x,
-
-        @NotNull
         Float y,
-
-        @NotNull
         Long z
 ) {
 

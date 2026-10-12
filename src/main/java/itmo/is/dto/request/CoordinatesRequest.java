@@ -14,7 +14,6 @@ public record CoordinatesRequest(
         @Min(-558)
         Long x,
 
-        @NotNull
         @DecimalMin(value = "-999", inclusive = false)
         Double y
 ) {

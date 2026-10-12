@@ -14,8 +14,14 @@ import org.jspecify.annotations.Nullable;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Address {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(columnDefinition = "BIGSERIAL")
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "addr_seq_gen")
+    @SequenceGenerator(
+            name = "addr_seq_gen",
+            sequenceName = "address_seq",
+            initialValue = 1,
+            allocationSize = 1
+    )
+    @Column(columnDefinition = "BIGINT CHECK (id > 0)")
     private long id;
 
     @NotNull

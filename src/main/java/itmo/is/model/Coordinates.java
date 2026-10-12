@@ -6,6 +6,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
+import java.util.List;
+
 @Entity
 @Builder
 @Getter
@@ -13,8 +15,14 @@ import lombok.*;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Coordinates {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(columnDefinition = "BIGSERIAL")
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "coord_seq_gen")
+    @SequenceGenerator(
+            name = "coord_seq_gen",
+            sequenceName = "coordinates_seq",
+            initialValue = 1,
+            allocationSize = 1
+    )
+    @Column(columnDefinition = "BIGINT CHECK (id > 0)")
     private long id;
 
     @Min(-558)
@@ -23,6 +31,6 @@ public class Coordinates {
 
     @NotNull
     @DecimalMin(value = "-999", inclusive = false)
-    @Column(columnDefinition = "BIGINT NOT NULL CHECK (x > -999)")
+    @Column(columnDefinition = "DOUBLE PRECISION NOT NULL CHECK (y > -999)")
     private Double y;
 }
