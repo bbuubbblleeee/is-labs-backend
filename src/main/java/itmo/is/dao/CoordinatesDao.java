@@ -1,5 +1,6 @@
 package itmo.is.dao;
 
+import itmo.is.model.Address;
 import itmo.is.model.Coordinates;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -36,4 +37,24 @@ public class CoordinatesDao {
         }
         return result;
     }
+
+    public long countUsage(Long id) {
+        return em.createQuery("""
+            SELECT COUNT(o)
+            FROM Organization o
+            WHERE o.coordinates.id = :coordinatesId
+            """, Long.class)
+                .setParameter("coordinatesId", id).getSingleResult();
+    }
+
+
+    public void remove(Coordinates coordinates) {
+        em.remove(coordinates);
+    }
+
+    public void rebind(Coordinates from, Coordinates to) {
+        em.createQuery("UPDATE Organization o SET o.coordinates = :to WHERE o.coordinates = :from")
+                .setParameter("from", from).setParameter("to", to).executeUpdate();
+    }
+
 }

@@ -35,4 +35,18 @@ public class GlobalExceptionHandler {
         ErrorResponse errorResponse = new ErrorResponse("Некорректный запрос", errors);
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
+
+    @ExceptionHandler(value = IllegalReplacementIdException.class)
+    public ResponseEntity<ErrorResponse> handleException(IllegalReplacementIdException exception) {
+        ErrorResponse errorResponse = new ErrorResponse("Некорректное значение",
+                Map.of(exception.getField(), exception.getMessage()));
+        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+    }
+
+//    @ExceptionHandler(value = Exception.class)
+//    public ResponseEntity<ErrorResponse> handleException(Exception exception) {
+//        ErrorResponse errorResponse = new ErrorResponse("Внутренняя ошибка сервера",
+//                Map.of("ошибка", exception.getMessage()));
+//        return new ResponseEntity<>(errorResponse, HttpStatus.SERVICE_UNAVAILABLE);
+//    }
 }

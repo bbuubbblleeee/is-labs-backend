@@ -6,6 +6,7 @@ import itmo.is.dto.response.CoordinatesWithUsageResponse;
 import itmo.is.service.CoordinatesService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,9 +26,12 @@ public class CoordinatesController {
     public CoordinatesResponse createCoordinates(@RequestBody @Valid CoordinatesRequest coordinatesRequest) {
         return coordinatesService.save(coordinatesRequest);
     }
-//
-//    @DeleteMapping
-//    public CoordinatesResponse deleteCoordinates(@RequestBody @Valid CoordinatesRequest coordinatesRequest) {
-//
-//    }
+
+
+    @DeleteMapping("/{id}")
+    public void deleteCoordinates(@PathVariable Long id,
+                              @Nullable @RequestParam("replacementId") Long replacementId) {
+        coordinatesService.removeById(id, replacementId);
+    }
+
 }

@@ -6,6 +6,7 @@ import itmo.is.dto.response.CoordinatesWithUsageResponse;
 import itmo.is.dto.response.LocationResponse;
 import itmo.is.dto.response.LocationWithUsageResponse;
 import itmo.is.exception.ResourceNotFoundException;
+import itmo.is.mapper.AddressMapper;
 import itmo.is.mapper.LocationMapper;
 import itmo.is.model.Coordinates;
 import itmo.is.model.Location;
@@ -47,6 +48,13 @@ public class LocationService {
         return response;
     }
 
+
+    public void removeById(Long id) {
+        Location location = findByIdOrThrow(id);
+        locationDao.clearTownReferences(location);
+        locationDao.remove(location);
+    }
+
     public @Nullable Location resolve(@Nullable LocationRequest request) {
         if (request == null) {
             return null;
@@ -56,9 +64,13 @@ public class LocationService {
             locationDao.save(location);
             return location;
         }
-        Location location = locationDao.findById(request.id());
+        return findByIdOrThrow(request.id());
+    }
+
+    private Location findByIdOrThrow(Long id) {
+        Location location = locationDao.findById(id);
         if (location == null) {
-            throw new ResourceNotFoundException("location.id", request.id());
+            throw new ResourceNotFoundException("location.id", id);
         }
         return location;
     }

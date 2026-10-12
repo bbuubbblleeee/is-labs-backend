@@ -7,6 +7,7 @@ import itmo.is.dto.response.CoordinatesWithUsageResponse;
 import itmo.is.service.AddressService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,5 +27,11 @@ public class AddressController {
     @PostMapping
     public AddressResponse createAddress(@RequestBody @Valid AddressRequest addressRequest) {
         return addressService.save(addressRequest);
+    }
+
+    @DeleteMapping("/{id}")
+    public void deleteAddress(@PathVariable Long id,
+                              @Nullable @RequestParam("replacementId") Long replacementId) {
+        addressService.removeById(id, replacementId);
     }
 }

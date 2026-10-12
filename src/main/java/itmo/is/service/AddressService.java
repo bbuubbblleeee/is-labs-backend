@@ -5,6 +5,7 @@ import itmo.is.dto.request.AddressRequest;
 import itmo.is.dto.response.AddressResponse;
 import itmo.is.dto.response.AddressWithUsageResponse;
 import itmo.is.dto.response.CoordinatesWithUsageResponse;
+import itmo.is.exception.IllegalReplacementIdException;
 import itmo.is.exception.ResourceNotFoundException;
 import itmo.is.mapper.AddressMapper;
 import itmo.is.model.Address;
@@ -46,6 +47,24 @@ public class AddressService {
         return response;
     }
 
+    public void removeById(Long id, @Nullable Long replacementId) {
+        Address address = findByIdOrThrow(id);
+        long usageCount = addressDao.countUsage(id);
+        if (usageCount == 0){
+            addressDao.remove(address);
+            return;
+        }
+        if (replacementId == null) {
+            throw new IllegalReplacementIdException("Адрес используется, выберите замену", "address");
+        }
+        if (replacementId.equals(id)) {
+            throw new IllegalReplacementIdException("Удаляемый и замещающий адреса не могут быть одним объектом", "address");
+        }
+        Address newAddress = findByIdOrThrow(replacementId);
+        addressDao.rebind(address, newAddress);
+        addressDao.remove(address);
+    }
+
     public @Nullable Address resolve(@Nullable AddressRequest request) {
         if (request == null) {
             return null;
@@ -56,9 +75,13 @@ public class AddressService {
             addressDao.save(address);
             return address;
         }
-        Address address = addressDao.findById(request.id());
+        return findByIdOrThrow(request.id());
+    }
+
+    private Address findByIdOrThrow(Long id) {
+        Address address = addressDao.findById(id);
         if (address == null) {
-            throw new ResourceNotFoundException("address.id", request.id());
+            throw new ResourceNotFoundException("address.id", id);
         }
         return address;
     }

@@ -37,4 +37,14 @@ public class LocationDao {
         }
         return result;
     }
+
+    public void remove(Location location) {
+        em.remove(location);
+    }
+
+    public void clearTownReferences(Location location) {
+        em.createQuery("UPDATE Address a SET a.town = NULL WHERE a.town = :town")
+                .setParameter("town", location)
+                .executeUpdate();
+    }
 }
