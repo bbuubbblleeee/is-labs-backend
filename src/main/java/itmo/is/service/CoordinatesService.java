@@ -3,12 +3,18 @@ package itmo.is.service;
 import itmo.is.dao.CoordinatesDao;
 import itmo.is.dto.request.CoordinatesRequest;
 import itmo.is.dto.response.CoordinatesResponse;
+import itmo.is.dto.response.CoordinatesWithUsageResponse;
 import itmo.is.exception.ResourceNotFoundException;
 import itmo.is.mapper.CoordinatesMapper;
 import itmo.is.model.Coordinates;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +29,18 @@ public class CoordinatesService {
         Coordinates coordinates = resolve(request);
         coordinatesDao.save(coordinates);
         return coordinatesMapper.toResponse(coordinates);
+    }
+
+    public List<CoordinatesWithUsageResponse> findAll() {
+        List<Coordinates> coordinates = coordinatesDao.findAll();
+        List<CoordinatesWithUsageResponse> response = new ArrayList<>();
+        Map<Long, Long> usageCount = coordinatesDao.countUsages();
+        for (Coordinates coordinate : coordinates) {
+            response.add(coordinatesMapper
+                    .toResponseWithUsage(coordinate,
+                            usageCount.getOrDefault(coordinate.getId(), 0L)));
+        }
+        return response;
     }
 
 

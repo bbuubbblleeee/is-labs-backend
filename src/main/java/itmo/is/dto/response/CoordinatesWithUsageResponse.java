@@ -1,5 +1,10 @@
 package itmo.is.dto.response;
 
+import lombok.Getter;
+import lombok.Setter;
+
 public class CoordinatesWithUsageResponse extends CoordinatesResponse {
-    private int usageCount;
+    @Setter
+    @Getter
+    private long usageCount;
 }

@@ -1,5 +1,10 @@
 package itmo.is.dto.response;
 
+import lombok.Getter;
+import lombok.Setter;
+
 public class LocationWithUsageResponse extends LocationResponse {
-    private int usageCount;
+    @Setter
+    @Getter
+    private long usageCount;
 }

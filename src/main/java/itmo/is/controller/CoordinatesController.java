@@ -2,19 +2,24 @@ package itmo.is.controller;
 
 import itmo.is.dto.request.CoordinatesRequest;
 import itmo.is.dto.response.CoordinatesResponse;
+import itmo.is.dto.response.CoordinatesWithUsageResponse;
 import itmo.is.service.CoordinatesService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/coordinates")
 @RequiredArgsConstructor
 public class CoordinatesController {
     private final CoordinatesService coordinatesService;
+
+    @GetMapping
+    public List<CoordinatesWithUsageResponse> findAll(){
+        return coordinatesService.findAll();
+    }
 
     @PostMapping
     public CoordinatesResponse createCoordinates(@RequestBody @Valid CoordinatesRequest coordinatesRequest) {

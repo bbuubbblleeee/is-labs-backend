@@ -2,16 +2,21 @@ package itmo.is.service;
 
 import itmo.is.dao.LocationDao;
 import itmo.is.dto.request.LocationRequest;
+import itmo.is.dto.response.CoordinatesWithUsageResponse;
 import itmo.is.dto.response.LocationResponse;
+import itmo.is.dto.response.LocationWithUsageResponse;
 import itmo.is.exception.ResourceNotFoundException;
 import itmo.is.mapper.LocationMapper;
+import itmo.is.model.Coordinates;
 import itmo.is.model.Location;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 
 @Service
@@ -28,6 +33,18 @@ public class LocationService {
         Location location = resolve(request);
         locationDao.save(location);
         return locationMapper.toResponse(location);
+    }
+
+    public List<LocationWithUsageResponse> findAll() {
+        List<Location> locations = locationDao.findAll();
+        List<LocationWithUsageResponse> response = new ArrayList<>();
+        Map<Long, Long> usageCount = locationDao.countUsages();
+        for (Location location : locations) {
+            response.add(locationMapper
+                    .toResponseWithUsage(location,
+                            usageCount.getOrDefault(location.getId(), 0L)));
+        }
+        return response;
     }
 
     public @Nullable Location resolve(@Nullable LocationRequest request) {
