@@ -1,6 +1,5 @@
 package itmo.is.dao;
 
-import itmo.is.model.Address;
 import itmo.is.model.Coordinates;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;

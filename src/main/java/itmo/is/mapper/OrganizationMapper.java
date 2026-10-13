@@ -1,7 +1,7 @@
 package itmo.is.mapper;
 
 import itmo.is.dto.request.OrganizationRequest;
-import itmo.is.dto.response.OrganizationFilterResponse;
+import itmo.is.dto.response.OrganizationPageResponse;
 import itmo.is.dto.response.OrganizationResponse;
 import itmo.is.model.Address;
 import itmo.is.model.Coordinates;
@@ -38,11 +38,11 @@ public class OrganizationMapper {
         return modelMapper.map(organization, OrganizationResponse.class);
     }
 
-    public OrganizationFilterResponse toFilterResponse(List<OrganizationResponse> content,
+    public OrganizationPageResponse toPageResponse(List<OrganizationResponse> content,
                                                        long totalElements,
                                                        int totalPages,
                                                        int number,
                                                        int size) {
-        return new OrganizationFilterResponse(content, totalElements, totalPages, number, size);
+        return new OrganizationPageResponse(content, totalElements, totalPages, number, size);
     }
 }

@@ -6,8 +6,8 @@ public class ResourceNotFoundException extends RuntimeException {
     @Getter
     private final String field;
 
-    public ResourceNotFoundException(String field, long id) {
-        super(String.format("Ресурс %s с id = %d не найден(а)", field, id));
+    public ResourceNotFoundException(String resourceName, String field, long id) {
+        super(String.format("Не найден объект «%s» с id = %d", resourceName, id));
         this.field = field;
     }
 }

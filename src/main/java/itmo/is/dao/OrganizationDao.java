@@ -1,8 +1,8 @@
 package itmo.is.dao;
 
 import itmo.is.dto.request.OrganizationFilter;
-import itmo.is.dto.response.OrganizationResponse;
 import itmo.is.dto.response.RatingGroupResponse;
+import itmo.is.exception.BadRequestException;
 import itmo.is.model.Address;
 import itmo.is.model.Organization;
 import itmo.is.model.OrganizationType;
@@ -10,22 +10,39 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.*;
+import org.eclipse.persistence.config.QueryHints;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 @Repository
 public class OrganizationDao {
+    private static final List<String> FETCHED_RELATIONS = List.of(
+            "o.coordinates",
+            "o.officialAddress",
+            "o.officialAddress.town",
+            "o.postalAddress",
+            "o.postalAddress.town");
+
     @PersistenceContext
     private EntityManager em;
-    public Organization findById(Long id) {
-        return em.createQuery(
-                "SELECT o FROM Organization o WHERE o.id = :id",
-                Organization.class)
+
+    private TypedQuery<Organization> queryWithRelations(String condition) {
+        TypedQuery<Organization> query = em.createQuery("SELECT o FROM Organization o " + condition, Organization.class);
+        for (String relation : FETCHED_RELATIONS) {
+            query.setHint(QueryHints.LEFT_FETCH, relation);
+        }
+        return query;
+    }
+
+    public @Nullable Organization findById(Long id) {
+        return queryWithRelations("WHERE o.id = :id")
                 .setParameter("id", id)
-                .getSingleResult();
+                .getResultStream()
+                .findFirst()
+                .orElse(null);
     }
 
     public void remove(Organization organization) {
@@ -54,33 +71,16 @@ public class OrganizationDao {
                 .setParameter("rating", rating).getSingleResult();
     }
 
-    public List<Organization> findTypeGreater(OrganizationType type) {
-        List<OrganizationType> greater = Arrays.stream(OrganizationType.values())
-                .filter(t -> t.compareTo(type) > 0)
-                .toList();
-        return em.createQuery("""
-                SELECT o FROM Organization o
-                JOIN FETCH o.coordinates
-                LEFT JOIN FETCH o.officialAddress oa
-                LEFT JOIN FETCH oa.town
-                JOIN FETCH o.postalAddress pa
-                LEFT JOIN FETCH pa.town
-                WHERE o.type IN :types""", Organization.class).setParameter("types", greater).getResultList();
+    public List<Organization> findByTypes(List<OrganizationType> types) {
+        return queryWithRelations("WHERE o.type IN :types ORDER BY o.id")
+                .setParameter("types", types)
+                .getResultList();
     }
 
     public List<Organization> findWithTopTurnover(int limit) {
-        return em.createQuery("""
-                SELECT o FROM Organization o
-                JOIN FETCH o.coordinates
-                LEFT JOIN FETCH o.officialAddress oa
-                LEFT JOIN FETCH oa.town
-                JOIN FETCH o.postalAddress pa
-                LEFT JOIN FETCH pa.town
-                ORDER BY o.annualTurnover, o.id desc""", Organization.class).setMaxResults(limit).getResultList();
-    }
-
-    public List<Organization> findAll() {
-        return em.createQuery("SELECT o FROM Organization o", Organization.class).getResultList();
+        return queryWithRelations("ORDER BY o.annualTurnover DESC, o.id")
+                .setMaxResults(limit)
+                .getResultList();
     }
 
 
@@ -105,7 +105,7 @@ public class OrganizationDao {
         q.select(root).where(predicates.toArray(new Predicate[0]));
         TypedQuery<Organization> query = em.createQuery(q);
 
-        int offset = filter.page() * filter.size();
+        int offset = Math.toIntExact((long) filter.page() * filter.size());
         query.setFirstResult(offset).setMaxResults(filter.size());
 
         return query.getResultList();
@@ -143,12 +143,12 @@ public class OrganizationDao {
                  "employeesCount", "rating", "fullName", "type" -> root.get(field);
             case "officialAddress.street" -> officialAddress.get("street");
             case "postalAddress.street" -> postalAddress.get("street");
-            default -> throw new IllegalArgumentException("Нельзя сортировать по полю: " + field);
+            default -> throw new BadRequestException("Нельзя сортировать по полю: " + field, "sort");
         };
         Order order = switch (direction) {
             case "asc" -> cb.asc(sortPath);
             case "desc" -> cb.desc(sortPath);
-            default -> throw new IllegalArgumentException("Неизвестное направление сортировки: " + direction);
+            default -> throw new BadRequestException("Неизвестное направление сортировки: " + direction, "sort");
         };
         q.orderBy(order, cb.asc(root.get("id")));
     }

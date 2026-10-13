@@ -3,9 +3,10 @@ package itmo.is.controller;
 import itmo.is.dto.request.OrganizationFilter;
 import itmo.is.dto.request.OrganizationRequest;
 import itmo.is.dto.request.UpdateOrganizationAddressRequest;
-import itmo.is.dto.response.OrganizationFilterResponse;
+import itmo.is.dto.response.OrganizationPageResponse;
 import itmo.is.dto.response.OrganizationResponse;
 import itmo.is.dto.response.RatingGroupResponse;
+import itmo.is.exception.BadRequestException;
 import itmo.is.model.OrganizationType;
 import itmo.is.service.OrganizationService;
 import jakarta.validation.Valid;
@@ -21,7 +22,7 @@ public class OrganizationController {
     private final OrganizationService organizationService;
 
     @GetMapping
-    public OrganizationFilterResponse findAll(@Valid OrganizationFilter filter) {
+    public OrganizationPageResponse findAll(@Valid OrganizationFilter filter) {
         return organizationService.findAll(filter);
     }
 
@@ -41,16 +42,17 @@ public class OrganizationController {
     }
 
     @GetMapping("/special/top-turnover")
-    public List<OrganizationResponse> findWithTopTurnover() {
-        return organizationService.findWithTopTurnover();
+    public List<OrganizationResponse> findWithTopTurnover(@RequestParam(value = "limit", defaultValue = "5") int limit) {
+        if (limit < 1 || limit > 100) {
+            throw new BadRequestException("limit должен быть от 1 до 100", "limit");
+        }
+        return organizationService.findWithTopTurnover(limit);
     }
 
     @PostMapping("/special/change-address-of-largest")
     public List<OrganizationResponse> changeAddressOfTwoLargest(@RequestBody @Valid UpdateOrganizationAddressRequest request) {
         return organizationService.changeAddressOfTwoLargest(request);
     }
-
-
 
     @GetMapping("/{id}")
     public OrganizationResponse getOrganization(@PathVariable Long id) {

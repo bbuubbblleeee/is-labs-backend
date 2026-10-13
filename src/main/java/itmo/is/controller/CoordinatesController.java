@@ -30,7 +30,7 @@ public class CoordinatesController {
 
     @DeleteMapping("/{id}")
     public void deleteCoordinates(@PathVariable Long id,
-                              @Nullable @RequestParam("replacementId") Long replacementId) {
+                              @RequestParam(value = "replacementId", required = false) @Nullable Long replacementId) {
         coordinatesService.removeById(id, replacementId);
     }
 

@@ -3,7 +3,6 @@ package itmo.is.controller;
 import itmo.is.dto.request.AddressRequest;
 import itmo.is.dto.response.AddressResponse;
 import itmo.is.dto.response.AddressWithUsageResponse;
-import itmo.is.dto.response.CoordinatesWithUsageResponse;
 import itmo.is.service.AddressService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +30,7 @@ public class AddressController {
 
     @DeleteMapping("/{id}")
     public void deleteAddress(@PathVariable Long id,
-                              @Nullable @RequestParam("replacementId") Long replacementId) {
+                              @RequestParam(value = "replacementId", required = false) @Nullable Long replacementId) {
         addressService.removeById(id, replacementId);
     }
 }

@@ -11,6 +11,7 @@ public record OrganizationFilter(
         String officialAddressStreet,
         String postalAddressStreet,
         @Min(0)
+        @Max(10000000)
         Integer page,
         @Min(1)
         @Max(100)

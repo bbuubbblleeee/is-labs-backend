@@ -20,6 +20,7 @@ dependencies {
     implementation 'org.postgresql:postgresql:42.7.7'
     implementation 'com.zaxxer:HikariCP:6.3.0'
     implementation("org.modelmapper:modelmapper:3.2.6")
+    implementation 'org.springframework:spring-websocket:7.0.9'
     compileOnly 'org.projectlombok:lombok:1.18.48'
     annotationProcessor 'org.projectlombok:lombok:1.18.48'
 
@@ -31,6 +32,8 @@ dependencies {
 
 war {
     archiveFileName = 'app.war'
+    // Собранный фронтенд (cd ../frontend && npm run build) кладётся в корень war и раздаётся из WebConfig
+    from("${rootDir}/../frontend/dist")
 }
 
 test {
@@ -38,5 +41,6 @@ test {
 }
 
 tasks.withType(JavaCompile).configureEach {
+    options.release = 17
     options.compilerArgs << '-parameters'
 }

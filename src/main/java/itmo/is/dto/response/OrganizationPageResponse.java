@@ -9,7 +9,7 @@ import java.util.List;
 @Getter
 @AllArgsConstructor
 @NoArgsConstructor
-public class OrganizationFilterResponse {
+public class OrganizationPageResponse {
     private List<OrganizationResponse> content;
     private long totalElements;
     private int totalPages;
