@@ -37,15 +37,12 @@ public class OrganizationController {
     }
 
     @GetMapping("/special/type-greater")
-    public List<OrganizationResponse> findWithGreaterType(@RequestParam("type")OrganizationType type) {
+    public List<OrganizationResponse> findWithGreaterType(@RequestParam("type") OrganizationType type) {
         return organizationService.findTypeGreater(type);
     }
 
     @GetMapping("/special/top-turnover")
     public List<OrganizationResponse> findWithTopTurnover(@RequestParam(value = "limit", defaultValue = "5") int limit) {
-        if (limit < 1 || limit > 100) {
-            throw new BadRequestException("limit должен быть от 1 до 100", "limit");
-        }
         return organizationService.findWithTopTurnover(limit);
     }
 

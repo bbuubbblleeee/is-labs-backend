@@ -1,8 +1,10 @@
 package itmo.is.exception;
 
 import itmo.is.dto.response.ErrorResponse;
+import itmo.is.util.Messages;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import lombok.RequiredArgsConstructor;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.http.HttpStatus;
@@ -19,16 +21,20 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.sql.SQLException;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestControllerAdvice
+@RequiredArgsConstructor
 public class GlobalExceptionHandler {
     private static final Log log = LogFactory.getLog(GlobalExceptionHandler.class);
+    private final Messages messages;
 
     @ExceptionHandler(value = ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleException(ResourceNotFoundException exception) {
-        ErrorResponse errorResponse = new ErrorResponse(exception.getMessage(),
+        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage(exception.getMessage(),
+                new Object[]{exception.getResourceName(), exception.getId()}),
                 Map.of(exception.getField(), exception.getMessage()));
         return new ResponseEntity<>(errorResponse, HttpStatus.NOT_FOUND);
     }
@@ -40,46 +46,41 @@ public class GlobalExceptionHandler {
                 .collect(Collectors.toMap(
                         FieldError::getField,
                         error -> error.isBindingFailure() || error.getDefaultMessage() == null
-                                ? "Некорректное значение"
+                                ? messages.getMessage("error.invalid_value")
                                 : error.getDefaultMessage(),
                         (existingValue, newValue) -> existingValue
                 ));
 
-        ErrorResponse errorResponse = new ErrorResponse("Некорректный запрос", errors);
+        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage("error.invalid_query"), errors);
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 
-    @ExceptionHandler(value = IllegalReplacementIdException.class)
-    public ResponseEntity<ErrorResponse> handleException(IllegalReplacementIdException exception) {
+    @ExceptionHandler(value = {IllegalReplacementIdException.class, BadRequestException.class})
+    public ResponseEntity<ErrorResponse> handleBadRequestFieldAwareException(Exception exception) {
+        FieldAware fieldAware = (FieldAware) exception;
         ErrorResponse errorResponse = new ErrorResponse(exception.getMessage(),
-                Map.of(exception.getField(), exception.getMessage()));
+                Map.of(fieldAware.getField(), exception.getMessage()));
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 
-    @ExceptionHandler(value = BadRequestException.class)
-    public ResponseEntity<ErrorResponse> handleException(BadRequestException exception) {
-        ErrorResponse errorResponse = new ErrorResponse(exception.getMessage(),
-                Map.of(exception.getField(), exception.getMessage()));
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
-    }
 
     @ExceptionHandler(value = HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleException(HttpMessageNotReadableException exception) {
-        ErrorResponse errorResponse = new ErrorResponse("Некорректное тело запроса", Map.of());
+        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage("error.invalid_query_body"), Map.of());
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(value = MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleException(MethodArgumentTypeMismatchException exception) {
-        ErrorResponse errorResponse = new ErrorResponse("Некорректный запрос",
-                Map.of(exception.getName(), "Некорректное значение"));
+        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage("error.invalid_query"),
+                Map.of(exception.getName(), messages.getMessage("error.invalid_value")));
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(value = MissingServletRequestParameterException.class)
     public ResponseEntity<ErrorResponse> handleException(MissingServletRequestParameterException exception) {
-        ErrorResponse errorResponse = new ErrorResponse("Некорректный запрос",
-                Map.of(exception.getParameterName(), "Обязательный параметр"));
+        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage("error.invalid_query"),
+                Map.of(exception.getParameterName(), messages.getMessage("error.required_value")));
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 
@@ -91,7 +92,7 @@ public class GlobalExceptionHandler {
                         ConstraintViolation::getMessage,
                         (existingValue, newValue) -> existingValue
                 ));
-        ErrorResponse errorResponse = new ErrorResponse("Некорректные данные", errors);
+        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage("error.invalid_data"), errors);
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 
@@ -105,20 +106,20 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(value = Exception.class)
     public ResponseEntity<ErrorResponse> handleException(Exception exception) {
-        // Стандартные исключения Spring MVC (404 неизвестный путь, 405 неверный метод и т.п.) знают свой статус
         if (exception instanceof org.springframework.web.ErrorResponse springError) {
             HttpStatusCode status = springError.getStatusCode();
-            return new ResponseEntity<>(new ErrorResponse("Ошибка запроса: " + status.value(), Map.of()), status);
+            return new ResponseEntity<>(new ErrorResponse(messages.getMessage("error.query_error",
+                    new Object[]{status.value()}), Map.of()), status);
         }
-        // Нарушение ограничения БД (класс SQLSTATE 23): внешний ключ, уникальность, CHECK
+        // Нарушение ограничения БД
         if (isIntegrityViolation(exception)) {
             ErrorResponse errorResponse = new ErrorResponse(
-                    "Операция нарушает целостность данных: объект мог быть изменён или использован другим пользователем",
+                    messages.getMessage("error.integrity_violation"),
                     Map.of());
             return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
         }
         log.error("Необработанная ошибка", exception);
-        ErrorResponse errorResponse = new ErrorResponse("Внутренняя ошибка сервера", Map.of());
+        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage("error.server_error"), Map.of());
         return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
@@ -135,4 +136,5 @@ public class GlobalExceptionHandler {
         }
         return false;
     }
+
 }

@@ -16,7 +16,7 @@ public record AddressRequest(
         @Valid
         LocationRequest town) {
 
-    @AssertTrue(message = "При заполнении адреса нужно выбрать либо существующий объект, либо ввести улицу/город")
+    @AssertTrue(message = "{validation.address.invalid}")
     public boolean isAddressValid() {
         return id != null || street != null;
     }

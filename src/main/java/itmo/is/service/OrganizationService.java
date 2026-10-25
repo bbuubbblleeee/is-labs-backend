@@ -7,17 +7,22 @@ import itmo.is.dto.request.UpdateOrganizationAddressRequest;
 import itmo.is.dto.response.OrganizationPageResponse;
 import itmo.is.dto.response.OrganizationResponse;
 import itmo.is.dto.response.RatingGroupResponse;
+import itmo.is.exception.BadRequestException;
 import itmo.is.exception.ResourceNotFoundException;
 import itmo.is.mapper.OrganizationMapper;
 import itmo.is.model.Address;
 import itmo.is.model.Coordinates;
 import itmo.is.model.Organization;
 import itmo.is.model.OrganizationType;
+import itmo.is.util.Messages;
 import itmo.is.websocket.ActionType;
 import itmo.is.websocket.EntityChangedEvent;
 import itmo.is.websocket.EntityType;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,21 +39,22 @@ public class OrganizationService {
     private final CoordinatesService coordinatesService;
     private final AddressService addressService;
     private final ApplicationEventPublisher eventPublisher;
+    private final Messages messages;
 
     @Transactional(readOnly = true)
-    public OrganizationResponse findById(Long id) {
+    public @NonNull OrganizationResponse findById(@NonNull Long id) {
         Organization organization = getById(id);
         return organizationMapper.toResponse(organization);
     }
 
-    public OrganizationResponse save(OrganizationRequest request) {
+    public @NonNull OrganizationResponse save(@NonNull OrganizationRequest request) {
         Organization organization = resolve(request);
         organizationDao.save(organization);
         publish(ActionType.CREATE, organization.getId());
         return organizationMapper.toResponse(organization);
     }
 
-    public OrganizationResponse update(Long id, OrganizationRequest request) {
+    public @NonNull OrganizationResponse update(@NonNull Long id, @NonNull OrganizationRequest request) {
         Organization oldOrganization = getById(id);
         Organization newOrganization = resolve(request);
         updateOrganization(oldOrganization, newOrganization);
@@ -56,7 +62,7 @@ public class OrganizationService {
         return organizationMapper.toResponse(oldOrganization);
     }
 
-    public void removeById(Long id) {
+    public void removeById(@NonNull Long id) {
         Organization organization = getById(id);
         organizationDao.remove(organization);
         publish(ActionType.DELETE, id);
@@ -66,7 +72,7 @@ public class OrganizationService {
         eventPublisher.publishEvent(new EntityChangedEvent(EntityType.ORGANIZATION, action, id));
     }
 
-    private Organization getById(Long id) {
+    private @NonNull Organization getById(@NonNull Long id) {
         Organization organization = organizationDao.findById(id);
         if (organization == null) {
             throw new ResourceNotFoundException("организация", "id", id);
@@ -74,7 +80,7 @@ public class OrganizationService {
         return organization;
     }
 
-    private void updateOrganization(Organization oldOrganization, Organization newOrganization) {
+    private void updateOrganization(@NonNull Organization oldOrganization, @NonNull Organization newOrganization) {
         oldOrganization.setName(newOrganization.getName());
         oldOrganization.setCoordinates(newOrganization.getCoordinates());
         oldOrganization.setAnnualTurnover(newOrganization.getAnnualTurnover());
@@ -86,15 +92,16 @@ public class OrganizationService {
         oldOrganization.setPostalAddress(newOrganization.getPostalAddress());
     }
 
-    private Organization resolve(OrganizationRequest request) {
+    private @NonNull Organization resolve(@NonNull OrganizationRequest request) {
         Coordinates coordinates = coordinatesService.resolve(request.coordinates(), "coordinates");
-        Address officialAddress = addressService.resolve(request.officialAddress(), "officialAddress");
+        Address officialAddress = request.officialAddress() == null ? null :
+                addressService.resolve(request.officialAddress(), "officialAddress");
         Address postalAddress = addressService.resolve(request.postalAddress(), "postalAddress");
         return organizationMapper.toEntity(request, coordinates, officialAddress, postalAddress);
     }
 
     @Transactional(readOnly = true)
-    public OrganizationPageResponse findAll(OrganizationFilter filter) {
+    public @NonNull OrganizationPageResponse findAll(@NonNull OrganizationFilter filter) {
         List<Organization> organizations = organizationDao.findAll(filter);
         List<OrganizationResponse> response = new ArrayList<>();
         for (Organization organization : organizations) {
@@ -116,7 +123,7 @@ public class OrganizationService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrganizationResponse> findTypeGreater(OrganizationType type) {
+    public List<OrganizationResponse> findTypeGreater(@NonNull OrganizationType type) {
         List<OrganizationType> greaterTypes = Arrays.stream(OrganizationType.values())
                 .filter(t -> t.compareTo(type) > 0)
                 .toList();
@@ -133,6 +140,9 @@ public class OrganizationService {
 
     @Transactional(readOnly = true)
     public List<OrganizationResponse> findWithTopTurnover(int limit) {
+        if (limit < 1 || limit > 100) {
+            throw new BadRequestException(messages.getMessage("limit.error.should_be_between"), "limit");
+        }
         List<Organization> organizations = organizationDao.findWithTopTurnover(limit);
         List<OrganizationResponse> response = new ArrayList<>();
         for (Organization organization : organizations) {
@@ -141,7 +151,7 @@ public class OrganizationService {
         return response;
     }
 
-    public List<OrganizationResponse> changeAddressOfTwoLargest(UpdateOrganizationAddressRequest request) {
+    public List<OrganizationResponse> changeAddressOfTwoLargest(@NonNull UpdateOrganizationAddressRequest request) {
         Address address = addressService.resolve(request.getAddress(), "address");
         List<Organization> organizations = organizationDao.findWithTopTurnover(2);
         List<OrganizationResponse> response = new ArrayList<>();

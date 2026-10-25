@@ -6,19 +6,24 @@ import itmo.is.exception.BadRequestException;
 import itmo.is.model.Address;
 import itmo.is.model.Organization;
 import itmo.is.model.OrganizationType;
+import itmo.is.util.Messages;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.*;
+import lombok.RequiredArgsConstructor;
 import org.eclipse.persistence.config.QueryHints;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 @Repository
+@RequiredArgsConstructor
 public class OrganizationDao {
+    private final Messages messages;
     private static final List<String> FETCHED_RELATIONS = List.of(
             "o.coordinates",
             "o.officialAddress",
@@ -30,7 +35,8 @@ public class OrganizationDao {
     private EntityManager em;
 
     private TypedQuery<Organization> queryWithRelations(String condition) {
-        TypedQuery<Organization> query = em.createQuery("SELECT o FROM Organization o " + condition, Organization.class);
+        TypedQuery<Organization> query = em.createQuery("SELECT o FROM Organization o " + condition,
+                Organization.class);
         for (String relation : FETCHED_RELATIONS) {
             query.setHint(QueryHints.LEFT_FETCH, relation);
         }
@@ -143,12 +149,16 @@ public class OrganizationDao {
                  "employeesCount", "rating", "fullName", "type" -> root.get(field);
             case "officialAddress.street" -> officialAddress.get("street");
             case "postalAddress.street" -> postalAddress.get("street");
-            default -> throw new BadRequestException("Нельзя сортировать по полю: " + field, "sort");
+            default -> throw new BadRequestException(messages
+                    .getMessage("organization.filter.error.unknown_field",
+                            new Object[]{field}), "sort");
         };
         Order order = switch (direction) {
             case "asc" -> cb.asc(sortPath);
             case "desc" -> cb.desc(sortPath);
-            default -> throw new BadRequestException("Неизвестное направление сортировки: " + direction, "sort");
+            default -> throw new BadRequestException(messages.getMessage(
+                    "organization.filter.error.unknown_direction",
+                    new Object[]{direction}), "sort");
         };
         q.orderBy(order, cb.asc(root.get("id")));
     }

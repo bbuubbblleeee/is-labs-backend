@@ -9,9 +9,13 @@ import itmo.is.exception.IllegalReplacementIdException;
 import itmo.is.exception.ResourceNotFoundException;
 import itmo.is.mapper.CoordinatesMapper;
 import itmo.is.model.Coordinates;
+import itmo.is.util.FieldPath;
+import itmo.is.util.Messages;
 import itmo.is.websocket.ActionType;
 import itmo.is.websocket.EntityChangedEvent;
 import itmo.is.websocket.EntityType;
+import jakarta.validation.constraints.NotNull;
+import org.jspecify.annotations.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -29,10 +33,11 @@ public class CoordinatesService {
     private final CoordinatesDao coordinatesDao;
     private final CoordinatesMapper coordinatesMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final Messages messages;
 
-    public CoordinatesResponse save(CoordinatesRequest request) {
+    public @NonNull CoordinatesResponse save(@NonNull CoordinatesRequest request) {
         if (request.id() != null) {
-            throw new BadRequestException("При создании координат нельзя передавать id", "id");
+            throw new BadRequestException(messages.getMessage("coordinates.error.no_id_in_create_function"), "id");
         }
         Coordinates coordinates = resolve(request, "");
         coordinatesDao.save(coordinates);
@@ -54,7 +59,7 @@ public class CoordinatesService {
     }
 
 
-    public void removeById(Long id, @Nullable Long replacementId) {
+    public void removeById(@NonNull Long id, @Nullable Long replacementId) {
         Coordinates coordinates = findByIdOrThrow(id, "id");
         long usageCount = coordinatesDao.countUsage(id);
         if (usageCount == 0){
@@ -63,10 +68,12 @@ public class CoordinatesService {
             return;
         }
         if (replacementId == null) {
-            throw new IllegalReplacementIdException("Координаты используются, выберите замену", "replacementId");
+            throw new IllegalReplacementIdException(messages.getMessage("coordinates.error.replace_required"),
+                    "replacementId");
         }
         if (replacementId.equals(id)) {
-            throw new IllegalReplacementIdException("Удаляемые и замещающие координаты не могут быть одним объектом", "replacementId");
+            throw new IllegalReplacementIdException(messages
+                    .getMessage("coordinates.error.replacement_and_delete_equals"), "replacementId");
         }
         Coordinates newCoordinates = findByIdOrThrow(replacementId, "replacementId");
         coordinatesDao.rebind(coordinates, newCoordinates);
@@ -78,7 +85,7 @@ public class CoordinatesService {
         eventPublisher.publishEvent(new EntityChangedEvent(EntityType.COORDINATES, action, id));
     }
 
-    public Coordinates resolve(CoordinatesRequest request, String path) {
+    public @NonNull Coordinates resolve(@NonNull CoordinatesRequest request, String path) {
         if (request.id() == null) {
             Coordinates coordinates = coordinatesMapper.toEntity(request);
             coordinatesDao.save(coordinates);
@@ -87,7 +94,7 @@ public class CoordinatesService {
         return findByIdOrThrow(request.id(), FieldPath.join(path, "id"));
     }
 
-    private Coordinates findByIdOrThrow(Long id, String field) {
+    private @NonNull Coordinates findByIdOrThrow(@NonNull Long id, String field) {
         Coordinates coordinates = coordinatesDao.findById(id);
         if (coordinates == null) {
             throw new ResourceNotFoundException("координаты", field, id);

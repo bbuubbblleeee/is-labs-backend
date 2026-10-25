@@ -22,7 +22,7 @@ public class AddressDao {
         em.persist(address);
     }
 
-    public List<Address> findAllWithTown() {
+    public List<Address> findAll() {
         return em.createQuery(
                 "SELECT a FROM Address a LEFT JOIN FETCH a.town ORDER BY a.id",
                 Address.class).getResultList();

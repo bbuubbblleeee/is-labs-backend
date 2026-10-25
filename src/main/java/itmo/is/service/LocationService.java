@@ -8,11 +8,13 @@ import itmo.is.exception.BadRequestException;
 import itmo.is.exception.ResourceNotFoundException;
 import itmo.is.mapper.LocationMapper;
 import itmo.is.model.Location;
+import itmo.is.util.FieldPath;
+import itmo.is.util.Messages;
 import itmo.is.websocket.ActionType;
 import itmo.is.websocket.EntityChangedEvent;
 import itmo.is.websocket.EntityType;
+import org.jspecify.annotations.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,11 +31,12 @@ public class LocationService {
     private final LocationDao locationDao;
     private final LocationMapper locationMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final Messages messages;
 
 
-    public LocationResponse save(LocationRequest request) {
+    public @NonNull LocationResponse save(@NonNull LocationRequest request) {
         if (request.id() != null) {
-            throw new BadRequestException("При создании локации нельзя передавать id", "id");
+            throw new BadRequestException(messages.getMessage("location.error.no_id_in_create_function"), "id");
         }
         Location location = resolve(request, "");
         locationDao.save(location);
@@ -55,7 +58,7 @@ public class LocationService {
     }
 
 
-    public void removeById(Long id) {
+    public void removeById(@NonNull Long id) {
         Location location = findByIdOrThrow(id, "id");
         locationDao.clearTownReferences(location);
         locationDao.remove(location);
@@ -66,10 +69,7 @@ public class LocationService {
         eventPublisher.publishEvent(new EntityChangedEvent(EntityType.LOCATIONS, action, id));
     }
 
-    public @Nullable Location resolve(@Nullable LocationRequest request, String path) {
-        if (request == null) {
-            return null;
-        }
+    public @NonNull Location resolve(@NonNull LocationRequest request, String path) {
         if (request.id() == null) {
             Location location = locationMapper.toEntity(request);
             locationDao.save(location);
@@ -78,7 +78,7 @@ public class LocationService {
         return findByIdOrThrow(request.id(), FieldPath.join(path, "id"));
     }
 
-    private Location findByIdOrThrow(Long id, String field) {
+    private Location findByIdOrThrow(@NonNull Long id, String field) {
         Location location = locationDao.findById(id);
         if (location == null) {
             throw new ResourceNotFoundException("локация", field, id);

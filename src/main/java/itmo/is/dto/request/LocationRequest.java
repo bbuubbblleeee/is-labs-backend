@@ -13,7 +13,7 @@ public record LocationRequest(
         Long z
 ) {
 
-    @AssertTrue(message = "При заполнении локации нужно выбрать либо существующий объект, либо ввести x, y и z")
+    @AssertTrue(message = "{validation.location.invalid}")
     public boolean isLocationValid() {
         return id != null || (x != null && y != null && z != null);
     }

@@ -10,9 +10,13 @@ import itmo.is.exception.ResourceNotFoundException;
 import itmo.is.mapper.AddressMapper;
 import itmo.is.model.Address;
 import itmo.is.model.Location;
+import itmo.is.util.FieldPath;
+import itmo.is.util.Messages;
 import itmo.is.websocket.ActionType;
 import itmo.is.websocket.EntityChangedEvent;
 import itmo.is.websocket.EntityType;
+import jakarta.validation.constraints.NotNull;
+import org.jspecify.annotations.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -31,10 +35,11 @@ public class AddressService {
     private final AddressMapper addressMapper;
     private final LocationService locationService;
     private final ApplicationEventPublisher eventPublisher;
+    private final Messages messages;
 
-    public AddressResponse save(AddressRequest request) {
+    public @NonNull AddressResponse save(@NonNull AddressRequest request) {
         if (request.id() != null) {
-            throw new BadRequestException("При создании адреса нельзя передавать id", "id");
+            throw new BadRequestException(messages.getMessage("address.error.no_id_in_create_function"), "id");
         }
         Address address = resolve(request, "");
         addressDao.save(address);
@@ -44,7 +49,7 @@ public class AddressService {
 
     @Transactional(readOnly = true)
     public List<AddressWithUsageResponse> findAll() {
-        List<Address> addresses = addressDao.findAllWithTown();
+        List<Address> addresses = addressDao.findAll();
         List<AddressWithUsageResponse> response = new ArrayList<>();
         Map<Long, Long> usageCount = addressDao.countUsages();
         for (Address address : addresses) {
@@ -55,7 +60,7 @@ public class AddressService {
         return response;
     }
 
-    public void removeById(Long id, @Nullable Long replacementId) {
+    public void removeById(@NonNull Long id, @Nullable Long replacementId) {
         Address address = findByIdOrThrow(id, "id");
         long usageCount = addressDao.countUsage(id);
         if (usageCount == 0){
@@ -64,10 +69,12 @@ public class AddressService {
             return;
         }
         if (replacementId == null) {
-            throw new IllegalReplacementIdException("Адрес используется, выберите замену", "replacementId");
+            throw new IllegalReplacementIdException(messages.getMessage("address.error.replace_required"),
+                    "replacementId");
         }
         if (replacementId.equals(id)) {
-            throw new IllegalReplacementIdException("Удаляемый и замещающий адреса не могут быть одним объектом", "replacementId");
+            throw new IllegalReplacementIdException(messages
+                    .getMessage("address.error.replacement_and_delete_equals"), "replacementId");
         }
         Address newAddress = findByIdOrThrow(replacementId, "replacementId");
         addressDao.rebind(address, newAddress);
@@ -79,12 +86,10 @@ public class AddressService {
         eventPublisher.publishEvent(new EntityChangedEvent(EntityType.ADDRESSES, action, id));
     }
 
-    public @Nullable Address resolve(@Nullable AddressRequest request, String path) {
-        if (request == null) {
-            return null;
-        }
+    public @NonNull Address resolve(@NonNull AddressRequest request, String path) {
         if (request.id() == null) {
-            Location location = locationService.resolve(request.town(), FieldPath.join(path, "town"));
+            Location location = request.town() == null ? null :
+                    locationService.resolve(request.town(), FieldPath.join(path, "town"));
             Address address = addressMapper.toEntity(request, location);
             addressDao.save(address);
             return address;
@@ -92,7 +97,7 @@ public class AddressService {
         return findByIdOrThrow(request.id(), FieldPath.join(path, "id"));
     }
 
-    private Address findByIdOrThrow(Long id, String field) {
+    private @NonNull Address findByIdOrThrow(@NonNull Long id, String field) {
         Address address = addressDao.findById(id);
         if (address == null) {
             throw new ResourceNotFoundException("адрес", field, id);

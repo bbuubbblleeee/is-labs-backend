@@ -2,9 +2,12 @@ package itmo.is.config;
 
 import itmo.is.websocket.UpdatesWebSocketHandler;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
+import org.springframework.validation.Validator;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
@@ -24,6 +27,12 @@ import java.io.IOException;
 public class WebConfig implements WebMvcConfigurer, WebSocketConfigurer {
 
     private final UpdatesWebSocketHandler updatesWebSocketHandler;
+    private final LocalValidatorFactoryBean validator;
+
+    @Override
+    public Validator getValidator() {
+        return validator;
+    }
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {

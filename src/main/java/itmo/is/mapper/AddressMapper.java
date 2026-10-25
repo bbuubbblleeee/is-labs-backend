@@ -5,6 +5,8 @@ import itmo.is.dto.response.AddressResponse;
 import itmo.is.dto.response.AddressWithUsageResponse;
 import itmo.is.model.Address;
 import itmo.is.model.Location;
+import jakarta.validation.constraints.NotNull;
+import org.jspecify.annotations.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.modelmapper.ModelMapper;
@@ -15,10 +17,7 @@ import org.springframework.stereotype.Component;
 public class AddressMapper {
     private final ModelMapper modelMapper;
 
-    public @Nullable Address toEntity(@Nullable AddressRequest addressRequest, Location town) {
-        if (addressRequest == null) {
-            return null;
-        }
+    public @NonNull Address toEntity(@NonNull AddressRequest addressRequest, @Nullable Location town) {
         return Address.builder()
                 .street(addressRequest.street())
                 .town(town)
@@ -26,13 +25,13 @@ public class AddressMapper {
     }
 
 
-    public AddressWithUsageResponse toResponseWithUsage(Address address, long usageCount) {
+    public @NonNull AddressWithUsageResponse toResponseWithUsage(@NonNull Address address, long usageCount) {
         AddressWithUsageResponse response = modelMapper.map(address, AddressWithUsageResponse.class);
         response.setUsageCount(usageCount);
         return response;
     }
 
-    public AddressResponse toResponse(Address address) {
+    public @NonNull AddressResponse toResponse(@NonNull Address address) {
         return modelMapper.map(address, AddressResponse.class);
     }
 }

@@ -18,7 +18,7 @@ public record CoordinatesRequest(
         Double y
 ) {
 
-    @AssertTrue(message = "При заполнении координат нужно выбрать либо существующий объект, либо ввести x и y")
+    @AssertTrue(message = "{validation.coordinates.invalid}")
     public boolean getIfCoordinatesValid() {
         return id != null || (x != null && y != null);
     }
