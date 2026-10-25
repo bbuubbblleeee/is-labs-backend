@@ -6,7 +6,6 @@ import itmo.is.dto.request.UpdateOrganizationAddressRequest;
 import itmo.is.dto.response.OrganizationPageResponse;
 import itmo.is.dto.response.OrganizationResponse;
 import itmo.is.dto.response.RatingGroupResponse;
-import itmo.is.exception.BadRequestException;
 import itmo.is.model.OrganizationType;
 import itmo.is.service.OrganizationService;
 import jakarta.validation.Valid;

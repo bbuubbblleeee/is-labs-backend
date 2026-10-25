@@ -18,7 +18,6 @@ import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 @Repository
 @RequiredArgsConstructor

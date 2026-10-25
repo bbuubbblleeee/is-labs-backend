@@ -4,10 +4,8 @@ import itmo.is.dto.request.CoordinatesRequest;
 import itmo.is.dto.response.CoordinatesResponse;
 import itmo.is.dto.response.CoordinatesWithUsageResponse;
 import itmo.is.model.Coordinates;
-import jakarta.validation.constraints.NotNull;
-import org.jspecify.annotations.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Component;
 

@@ -9,8 +9,6 @@ import org.springframework.context.support.ReloadableResourceBundleMessageSource
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Locale;
-
 @Configuration
 @ComponentScan(
     basePackages = "itmo.is",
@@ -38,8 +36,6 @@ public class RootConfig {
         ReloadableResourceBundleMessageSource messageSource = new ReloadableResourceBundleMessageSource();
         messageSource.setBasename("classpath:messages");
         messageSource.setDefaultEncoding("UTF-8");
-        // если ключ не найден, выводить сам ключ
-        messageSource.setUseCodeAsDefaultMessage(true);
         return messageSource;
     }
 

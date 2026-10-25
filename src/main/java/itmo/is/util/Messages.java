@@ -12,10 +12,10 @@ public class Messages {
     private final MessageSource messageSource;
 
     public String getMessage(String code) {
-        return messageSource.getMessage(code, null, Locale.getDefault());
+        return messageSource.getMessage(code, null, code, Locale.getDefault());
     }
 
     public String getMessage(String code, Object[] args) {
-        return messageSource.getMessage(code, args, Locale.getDefault());
+        return messageSource.getMessage(code, args, code, Locale.getDefault());
     }
 }

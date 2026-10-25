@@ -1,7 +1,6 @@
 package itmo.is.dao;
 
 import itmo.is.model.Address;
-import itmo.is.model.Organization;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;

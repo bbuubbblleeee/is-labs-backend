@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.sql.SQLException;
-import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -33,9 +32,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(value = ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleException(ResourceNotFoundException exception) {
-        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage(exception.getMessage(),
-                new Object[]{exception.getResourceName(), exception.getId()}),
-                Map.of(exception.getField(), exception.getMessage()));
+        String message = messages.getMessage(exception.getMessage(),
+                new Object[]{exception.getResourceName(), exception.getId()});
+        ErrorResponse errorResponse = new ErrorResponse(message,
+                Map.of(exception.getField(), message));
         return new ResponseEntity<>(errorResponse, HttpStatus.NOT_FOUND);
     }
 
