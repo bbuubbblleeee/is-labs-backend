@@ -1,6 +1,5 @@
 package itmo.is.service;
 
-import itmo.is.dao.AddressDao;
 import itmo.is.dto.request.AddressRequest;
 import itmo.is.dto.response.AddressResponse;
 import itmo.is.dto.response.AddressWithUsageResponse;
@@ -10,6 +9,8 @@ import itmo.is.exception.ResourceNotFoundException;
 import itmo.is.mapper.AddressMapper;
 import itmo.is.model.Address;
 import itmo.is.model.Location;
+import itmo.is.repository.AddressRepository;
+import itmo.is.repository.projection.UsageCount;
 import itmo.is.util.FieldPath;
 import itmo.is.util.Messages;
 import itmo.is.websocket.ActionType;
@@ -25,12 +26,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class AddressService {
-    private final AddressDao addressDao;
+    private final AddressRepository addressRepository;
     private final AddressMapper addressMapper;
     private final LocationService locationService;
     private final ApplicationEventPublisher eventPublisher;
@@ -41,16 +43,16 @@ public class AddressService {
             throw new BadRequestException(messages.getMessage("address.error.no_id_in_create_function"), "id");
         }
         Address address = resolve(request, "");
-        addressDao.save(address);
         publish(ActionType.CREATE, address.getId());
         return addressMapper.toResponse(address);
     }
 
     @Transactional(readOnly = true)
     public List<AddressWithUsageResponse> findAll() {
-        List<Address> addresses = addressDao.findAll();
+        List<Address> addresses = addressRepository.findAllByOrderByIdAsc();
+        Map<Long, Long> usageCount = addressRepository.countUsages().stream()
+                .collect(Collectors.toMap(UsageCount::id, UsageCount::count));
         List<AddressWithUsageResponse> response = new ArrayList<>();
-        Map<Long, Long> usageCount = addressDao.countUsages();
         for (Address address : addresses) {
             response.add(addressMapper
                     .toResponseWithUsage(address,
@@ -61,9 +63,9 @@ public class AddressService {
 
     public void removeById(@NonNull Long id, @Nullable Long replacementId) {
         Address address = findByIdOrThrow(id, "id");
-        long usageCount = addressDao.countUsage(id);
+        long usageCount = addressRepository.countUsagesById(id);
         if (usageCount == 0){
-            addressDao.remove(address);
+            addressRepository.delete(address);
             publish(ActionType.DELETE, id);
             return;
         }
@@ -76,8 +78,8 @@ public class AddressService {
                     .getMessage("address.error.replacement_and_delete_equals"), "replacementId");
         }
         Address newAddress = findByIdOrThrow(replacementId, "replacementId");
-        addressDao.rebind(address, newAddress);
-        addressDao.remove(address);
+        addressRepository.rebind(address, newAddress);
+        addressRepository.delete(address);
         publish(ActionType.DELETE, id);
     }
 
@@ -89,19 +91,14 @@ public class AddressService {
         if (request.id() == null) {
             Location location = request.town() == null ? null :
                     locationService.resolve(request.town(), FieldPath.join(path, "town"));
-            Address address = addressMapper.toEntity(request, location);
-            addressDao.save(address);
-            return address;
+            return addressRepository.save(addressMapper.toEntity(request, location));
         }
         return findByIdOrThrow(request.id(), FieldPath.join(path, "id"));
     }
 
     private @NonNull Address findByIdOrThrow(@NonNull Long id, String field) {
-        Address address = addressDao.findById(id);
-        if (address == null) {
-            throw new ResourceNotFoundException("адрес", field, id);
-        }
-        return address;
+        return addressRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("адрес", field, id));
     }
 
 }

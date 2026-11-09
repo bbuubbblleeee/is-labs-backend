@@ -11,16 +11,20 @@ repositories {
 }
 
 dependencies {
-    implementation("org.springframework:spring-webmvc:7.0.9")
+    implementation platform('org.springframework:spring-framework-bom:7.0.10')
+    implementation platform('org.springframework.data:spring-data-bom:2026.0.2')
+
+    implementation 'org.springframework:spring-webmvc'
     compileOnly 'jakarta.servlet:jakarta.servlet-api:6.1.0'
     implementation("tools.jackson.core:jackson-databind:3.2.2")
     implementation 'org.hibernate.validator:hibernate-validator:9.0.1.Final'
-    implementation 'org.springframework:spring-orm:7.0.9'
+    implementation 'org.springframework:spring-orm'
+    implementation 'org.springframework.data:spring-data-jpa'
     implementation 'org.eclipse.persistence:org.eclipse.persistence.jpa:5.0.0'
     implementation 'org.postgresql:postgresql:42.7.7'
     implementation 'com.zaxxer:HikariCP:6.3.0'
     implementation("org.modelmapper:modelmapper:3.2.6")
-    implementation 'org.springframework:spring-websocket:7.0.9'
+    implementation 'org.springframework:spring-websocket'
     compileOnly 'org.projectlombok:lombok:1.18.48'
     annotationProcessor 'org.projectlombok:lombok:1.18.48'
 

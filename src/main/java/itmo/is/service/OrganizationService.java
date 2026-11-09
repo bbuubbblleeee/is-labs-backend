@@ -1,6 +1,5 @@
 package itmo.is.service;
 
-import itmo.is.dao.OrganizationDao;
 import itmo.is.dto.request.OrganizationFilter;
 import itmo.is.dto.request.OrganizationRequest;
 import itmo.is.dto.request.UpdateOrganizationAddressRequest;
@@ -14,6 +13,8 @@ import itmo.is.model.Address;
 import itmo.is.model.Coordinates;
 import itmo.is.model.Organization;
 import itmo.is.model.OrganizationType;
+import itmo.is.repository.OrganizationRepository;
+import itmo.is.repository.OrganizationSpecifications;
 import itmo.is.util.Messages;
 import itmo.is.websocket.ActionType;
 import itmo.is.websocket.EntityChangedEvent;
@@ -21,18 +22,27 @@ import itmo.is.websocket.EntityType;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @Transactional
 @RequiredArgsConstructor
 public class OrganizationService {
-    private final OrganizationDao organizationDao;
+    private static final Set<String> SORTABLE_FIELDS = Set.of(
+            "id", "name", "creationDate", "annualTurnover", "employeesCount", "rating", "fullName", "type",
+            "officialAddress.street", "postalAddress.street");
+
+    private final OrganizationRepository organizationRepository;
     private final OrganizationMapper organizationMapper;
     private final CoordinatesService coordinatesService;
     private final AddressService addressService;
@@ -46,8 +56,7 @@ public class OrganizationService {
     }
 
     public @NonNull OrganizationResponse save(@NonNull OrganizationRequest request) {
-        Organization organization = resolve(request);
-        organizationDao.save(organization);
+        Organization organization = organizationRepository.save(resolve(request));
         publish(ActionType.CREATE, organization.getId());
         return organizationMapper.toResponse(organization);
     }
@@ -62,7 +71,7 @@ public class OrganizationService {
 
     public void removeById(@NonNull Long id) {
         Organization organization = getById(id);
-        organizationDao.remove(organization);
+        organizationRepository.delete(organization);
         publish(ActionType.DELETE, id);
     }
 
@@ -71,11 +80,8 @@ public class OrganizationService {
     }
 
     private @NonNull Organization getById(@NonNull Long id) {
-        Organization organization = organizationDao.findById(id);
-        if (organization == null) {
-            throw new ResourceNotFoundException("организация", "id", id);
-        }
-        return organization;
+        return organizationRepository.findWithRelationsById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("организация", "id", id));
     }
 
     private void updateOrganization(@NonNull Organization oldOrganization, @NonNull Organization newOrganization) {
@@ -99,25 +105,52 @@ public class OrganizationService {
     }
 
     @Transactional(readOnly = true)
+    //TODO
     public @NonNull OrganizationPageResponse findAll(@NonNull OrganizationFilter filter) {
-        List<Organization> organizations = organizationDao.findAll(filter);
+        PageRequest pageRequest = PageRequest.of(filter.page(), filter.size(), parseSort(filter.sort()));
+        Page<Organization> page = organizationRepository.findAll(OrganizationSpecifications.byFilter(filter),
+                pageRequest);
         List<OrganizationResponse> response = new ArrayList<>();
-        for (Organization organization : organizations) {
+        for (Organization organization : page.getContent()) {
             response.add(organizationMapper.toResponse(organization));
         }
-        Long totalElements = organizationDao.count(filter);
-        int totalPages = totalElements == 0 ? 0 : Math.toIntExact((totalElements + filter.size() - 1) / filter.size());
-        return organizationMapper.toPageResponse(response, totalElements, totalPages, filter.page(), filter.size());
+        return organizationMapper.toPageResponse(response, page.getTotalElements(), page.getTotalPages(),
+                page.getNumber(), page.getSize());
+    }
+
+    // "name,desc" -> ORDER BY name DESC, id ASC. Второй ключ id делает порядок одинаковых значений
+    // стабильным, иначе строки могли бы повторяться или пропадать между страницами
+    private @NonNull Sort parseSort(String sort) {
+        Sort byId = Sort.by(Sort.Direction.ASC, "id");
+        if (sort == null || sort.isBlank()) {
+            return byId;
+        }
+        String[] param = sort.split(",");
+        String field = param[0].trim();
+        String direction = param.length > 1 ? param[1].trim().toLowerCase() : "asc";
+        if (!SORTABLE_FIELDS.contains(field)) {
+            throw new BadRequestException(messages.getMessage("organization.filter.error.unknown_field",
+                    new Object[]{field}), "sort");
+        }
+        Sort.Direction sortDirection = switch (direction) {
+            case "asc" -> Sort.Direction.ASC;
+            case "desc" -> Sort.Direction.DESC;
+            default -> throw new BadRequestException(messages.getMessage(
+                    "organization.filter.error.unknown_direction", new Object[]{direction}), "sort");
+        };
+        return field.equals("id") ? Sort.by(sortDirection, "id") : Sort.by(sortDirection, field).and(byId);
     }
 
     @Transactional(readOnly = true)
     public List<RatingGroupResponse> findRatingGroups() {
-        return organizationDao.findRatingGroups();
+        return organizationRepository.findRatingGroups().stream()
+                .map(group -> new RatingGroupResponse(group.rating(), group.count()))
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public long findRatingLess(double rating) {
-        return organizationDao.findRatingLess(rating);
+        return organizationRepository.countByRatingLessThan(rating);
     }
 
     @Transactional(readOnly = true)
@@ -128,7 +161,7 @@ public class OrganizationService {
         if (greaterTypes.isEmpty()) {
             return List.of();
         }
-        List<Organization> organizations = organizationDao.findByTypes(greaterTypes);
+        List<Organization> organizations = organizationRepository.findByTypeIn(greaterTypes);
         List<OrganizationResponse> response = new ArrayList<>();
         for (Organization organization : organizations) {
             response.add(organizationMapper.toResponse(organization));
@@ -141,7 +174,7 @@ public class OrganizationService {
         if (limit < 1 || limit > 100) {
             throw new BadRequestException(messages.getMessage("limit.error.should_be_between"), "limit");
         }
-        List<Organization> organizations = organizationDao.findWithTopTurnover(limit);
+        List<Organization> organizations = organizationRepository.findTopByAnnualTurnover(Limit.of(limit));
         List<OrganizationResponse> response = new ArrayList<>();
         for (Organization organization : organizations) {
             response.add(organizationMapper.toResponse(organization));
@@ -151,7 +184,7 @@ public class OrganizationService {
 
     public List<OrganizationResponse> changeAddressOfTwoLargest(@NonNull UpdateOrganizationAddressRequest request) {
         Address address = addressService.resolve(request.getAddress(), "address");
-        List<Organization> organizations = organizationDao.findWithTopTurnover(2);
+        List<Organization> organizations = organizationRepository.findTopByAnnualTurnover(Limit.of(2));
         List<OrganizationResponse> response = new ArrayList<>();
         for (Organization organization : organizations) {
             switch (request.getTarget()){

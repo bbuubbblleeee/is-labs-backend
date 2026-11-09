@@ -1,6 +1,5 @@
 package itmo.is.service;
 
-import itmo.is.dao.CoordinatesDao;
 import itmo.is.dto.request.CoordinatesRequest;
 import itmo.is.dto.response.CoordinatesResponse;
 import itmo.is.dto.response.CoordinatesWithUsageResponse;
@@ -9,6 +8,8 @@ import itmo.is.exception.IllegalReplacementIdException;
 import itmo.is.exception.ResourceNotFoundException;
 import itmo.is.mapper.CoordinatesMapper;
 import itmo.is.model.Coordinates;
+import itmo.is.repository.CoordinatesRepository;
+import itmo.is.repository.projection.UsageCount;
 import itmo.is.util.FieldPath;
 import itmo.is.util.Messages;
 import itmo.is.websocket.ActionType;
@@ -18,18 +19,20 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class CoordinatesService {
-    private final CoordinatesDao coordinatesDao;
+    private final CoordinatesRepository coordinatesRepository;
     private final CoordinatesMapper coordinatesMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final Messages messages;
@@ -39,16 +42,16 @@ public class CoordinatesService {
             throw new BadRequestException(messages.getMessage("coordinates.error.no_id_in_create_function"), "id");
         }
         Coordinates coordinates = resolve(request, "");
-        coordinatesDao.save(coordinates);
         publish(ActionType.CREATE, coordinates.getId());
         return coordinatesMapper.toResponse(coordinates);
     }
 
     @Transactional(readOnly = true)
     public List<CoordinatesWithUsageResponse> findAll() {
-        List<Coordinates> coordinates = coordinatesDao.findAll();
+        List<Coordinates> coordinates = coordinatesRepository.findAll(Sort.by("id"));
+        Map<Long, Long> usageCount = coordinatesRepository.countUsages().stream()
+                .collect(Collectors.toMap(UsageCount::id, UsageCount::count));
         List<CoordinatesWithUsageResponse> response = new ArrayList<>();
-        Map<Long, Long> usageCount = coordinatesDao.countUsages();
         for (Coordinates coordinate : coordinates) {
             response.add(coordinatesMapper
                     .toResponseWithUsage(coordinate,
@@ -60,9 +63,9 @@ public class CoordinatesService {
 
     public void removeById(@NonNull Long id, @Nullable Long replacementId) {
         Coordinates coordinates = findByIdOrThrow(id, "id");
-        long usageCount = coordinatesDao.countUsage(id);
+        long usageCount = coordinatesRepository.countUsagesById(id);
         if (usageCount == 0){
-            coordinatesDao.remove(coordinates);
+            coordinatesRepository.delete(coordinates);
             publish(ActionType.DELETE, id);
             return;
         }
@@ -75,8 +78,8 @@ public class CoordinatesService {
                     .getMessage("coordinates.error.replacement_and_delete_equals"), "replacementId");
         }
         Coordinates newCoordinates = findByIdOrThrow(replacementId, "replacementId");
-        coordinatesDao.rebind(coordinates, newCoordinates);
-        coordinatesDao.remove(coordinates);
+        coordinatesRepository.rebind(coordinates, newCoordinates);
+        coordinatesRepository.delete(coordinates);
         publish(ActionType.DELETE, id);
     }
 
@@ -86,19 +89,14 @@ public class CoordinatesService {
 
     public @NonNull Coordinates resolve(@NonNull CoordinatesRequest request, String path) {
         if (request.id() == null) {
-            Coordinates coordinates = coordinatesMapper.toEntity(request);
-            coordinatesDao.save(coordinates);
-            return coordinates;
+            return coordinatesRepository.save(coordinatesMapper.toEntity(request));
         }
         return findByIdOrThrow(request.id(), FieldPath.join(path, "id"));
     }
 
     private @NonNull Coordinates findByIdOrThrow(@NonNull Long id, String field) {
-        Coordinates coordinates = coordinatesDao.findById(id);
-        if (coordinates == null) {
-            throw new ResourceNotFoundException("координаты", field, id);
-        }
-        return coordinates;
+        return coordinatesRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("координаты", field, id));
     }
 
 }
