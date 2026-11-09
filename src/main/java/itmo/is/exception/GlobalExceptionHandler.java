@@ -11,6 +11,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.transaction.TransactionSystemException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
@@ -94,6 +97,14 @@ public class GlobalExceptionHandler {
                 ));
         ErrorResponse errorResponse = new ErrorResponse(messages.getMessage("error.invalid_data"), errors);
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+    }
+
+    // Одно и то же сообщение для "нет такого пользователя" и "неверный пароль",
+    // чтобы по ответу нельзя было узнать, существует ли логин
+    @ExceptionHandler(value = {UsernameNotFoundException.class, BadCredentialsException.class})
+    public ResponseEntity<ErrorResponse> handleBadCredentials(AuthenticationException exception) {
+        String message = messages.getMessage("error.bad_credentials");
+        return new ResponseEntity<>(new ErrorResponse(message, Map.of()), HttpStatus.UNAUTHORIZED);
     }
 
     @ExceptionHandler(value = TransactionSystemException.class)

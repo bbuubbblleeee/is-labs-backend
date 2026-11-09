@@ -56,14 +56,14 @@ public class OrganizationService {
     }
 
     public @NonNull OrganizationResponse save(@NonNull OrganizationRequest request) {
-        assertFullNameUnique(request.fullName());
+        assertFullNameUnique(request.fullName(), null);
         Organization organization = organizationRepository.save(resolve(request));
         publish(ActionType.CREATE, organization.getId());
         return organizationMapper.toResponse(organization);
     }
 
     public @NonNull OrganizationResponse update(@NonNull Long id, @NonNull OrganizationRequest request) {
-        assertFullNameUnique(request.fullName());
+        assertFullNameUnique(request.fullName(), id);
         Organization oldOrganization = getById(id);
         Organization newOrganization = resolve(request);
         updateOrganization(oldOrganization, newOrganization);
@@ -120,8 +120,6 @@ public class OrganizationService {
                 page.getNumber(), page.getSize());
     }
 
-    // "name,desc" -> ORDER BY name DESC, id ASC. Второй ключ id делает порядок одинаковых значений
-    // стабильным, иначе строки могли бы повторяться или пропадать между страницами
     private @NonNull Sort parseSort(String sort) {
         Sort byId = Sort.by(Sort.Direction.ASC, "id");
         if (sort == null || sort.isBlank()) {
@@ -199,11 +197,13 @@ public class OrganizationService {
         return response;
     }
 
-    private void assertFullNameUnique(String fullName){
-        List<Organization> organizations = organizationRepository.findByFullName(fullName);
-        if (!organizations.isEmpty()) {
-            throw new BadRequestException(messages.getMessage("validation.organization.full_name_already_exists"),
-                    "fullName");
+    private void assertFullNameUnique(String fullName, Long id) {
+        boolean taken = id == null
+                ? organizationRepository.existsByFullName(fullName)
+                : organizationRepository.existsByFullNameAndIdNot(fullName, id);
+        if (taken) {
+            throw new BadRequestException(
+                    messages.getMessage("validation.organization.full_name_already_exists"), "fullName");
         }
     }
 

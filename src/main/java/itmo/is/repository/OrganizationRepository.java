@@ -37,5 +37,17 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
             """)
     List<RatingGroup> findRatingGroups();
 
-    List<Organization> findByFullName(String fullName);
+    @Query("SELECT COUNT(o) FROM Organization o WHERE o.fullName = :fullName")
+    long countByFullName(String fullName);
+
+    @Query("SELECT COUNT(o) FROM Organization o WHERE o.fullName = :fullName AND o.id <> :id")
+    long countByFullNameAndIdNot(String fullName, Long id);
+
+    default boolean existsByFullName(String fullName) {
+        return countByFullName(fullName) > 0;
+    }
+
+    default boolean existsByFullNameAndIdNot(String fullName, Long id) {
+        return countByFullNameAndIdNot(fullName, id) > 0;
+    }
 }
