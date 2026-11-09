@@ -55,7 +55,7 @@ public class PersistenceConfig {
         Map<String, Object> properties = new HashMap<>();
         properties.put("eclipselink.weaving", "false");
         properties.put("eclipselink.target-database", "PostgreSQL");
-        properties.put("eclipselink.ddl-generation", "create-or-extend-tables");
+        properties.put("eclipselink.ddl-generation", "drop-and-create-tables");
         properties.put("eclipselink.ddl-generation.output-mode", "database");
         properties.put("jakarta.persistence.validation.mode", "CALLBACK");
         properties.put("eclipselink.deploy-on-startup", "true");

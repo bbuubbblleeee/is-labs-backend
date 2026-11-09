@@ -18,7 +18,7 @@ public record OrganizationRequest (
         @Valid
         CoordinatesRequest coordinates,
 
-        @Nullable
+        @NotNull
         @Valid
         AddressRequest officialAddress,
 

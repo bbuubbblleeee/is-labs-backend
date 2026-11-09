@@ -36,4 +36,6 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
             ORDER BY o.rating
             """)
     List<RatingGroup> findRatingGroups();
+
+    List<Organization> findByFullName(String fullName);
 }

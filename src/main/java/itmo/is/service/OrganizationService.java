@@ -56,12 +56,14 @@ public class OrganizationService {
     }
 
     public @NonNull OrganizationResponse save(@NonNull OrganizationRequest request) {
+        assertFullNameUnique(request.fullName());
         Organization organization = organizationRepository.save(resolve(request));
         publish(ActionType.CREATE, organization.getId());
         return organizationMapper.toResponse(organization);
     }
 
     public @NonNull OrganizationResponse update(@NonNull Long id, @NonNull OrganizationRequest request) {
+        assertFullNameUnique(request.fullName());
         Organization oldOrganization = getById(id);
         Organization newOrganization = resolve(request);
         updateOrganization(oldOrganization, newOrganization);
@@ -195,6 +197,14 @@ public class OrganizationService {
             response.add(organizationMapper.toResponse(organization));
         }
         return response;
+    }
+
+    private void assertFullNameUnique(String fullName){
+        List<Organization> organizations = organizationRepository.findByFullName(fullName);
+        if (!organizations.isEmpty()) {
+            throw new BadRequestException(messages.getMessage("validation.organization.full_name_already_exists"),
+                    "fullName");
+        }
     }
 
 }
