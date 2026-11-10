@@ -19,6 +19,7 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -60,7 +61,7 @@ public class LocationService {
         return response;
     }
 
-
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public void removeById(@NonNull Long id) {
         Location location = findByIdOrThrow(id, "id");
         locationRepository.clearTownReferences(location);

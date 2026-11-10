@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -60,7 +61,7 @@ public class CoordinatesService {
         return response;
     }
 
-
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public void removeById(@NonNull Long id, @Nullable Long replacementId) {
         Coordinates coordinates = findByIdOrThrow(id, "id");
         long usageCount = coordinatesRepository.countUsagesById(id);

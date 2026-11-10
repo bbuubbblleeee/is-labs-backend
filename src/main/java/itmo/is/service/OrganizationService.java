@@ -74,6 +74,7 @@ public class OrganizationService {
         return organizationMapper.toResponse(oldOrganization);
     }
 
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public void removeById(@NonNull Long id) {
         Organization organization = getById(id);
         organizationRepository.delete(organization);

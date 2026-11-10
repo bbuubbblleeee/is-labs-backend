@@ -21,6 +21,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -61,6 +62,7 @@ public class AddressService {
         return response;
     }
 
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public void removeById(@NonNull Long id, @Nullable Long replacementId) {
         Address address = findByIdOrThrow(id, "id");
         long usageCount = addressRepository.countUsagesById(id);

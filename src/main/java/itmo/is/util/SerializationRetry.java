@@ -24,12 +24,12 @@ public final class SerializationRetry {
         }
     }
 
-//    public static void run(Runnable action) {
-//        run(() -> {
-//            action.run();
-//            return null;
-//        });
-//    }
+    public static void run(Runnable action) {
+        run(() -> {
+            action.run();
+            return null;
+        });
+    }
 
     private static boolean isSerializationFailure(Throwable exception) {
         for (Throwable cause = exception; cause != null && cause.getCause() != cause; cause = cause.getCause()) {

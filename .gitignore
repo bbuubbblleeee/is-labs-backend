@@ -44,3 +44,4 @@ src/main/resources/db*.properties
 tomcat.tgz
 
 json_format/organization.json
+import-data/

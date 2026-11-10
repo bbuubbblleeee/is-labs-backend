@@ -23,8 +23,6 @@ public class ImportController {
         try {
             return SerializationRetry.run(() -> importService.importFile(file, user));
         } catch (RuntimeException e) {
-            // Транзакция импорта к этому моменту уже откатилась,
-            // поэтому FAILED сохраняется отдельной транзакцией
             importService.saveFailed(user);
             throw e;
         }

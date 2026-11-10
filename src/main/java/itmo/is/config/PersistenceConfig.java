@@ -59,8 +59,6 @@ public class PersistenceConfig {
         properties.put("eclipselink.ddl-generation.output-mode", "database");
         properties.put("jakarta.persistence.validation.mode", "CALLBACK");
         properties.put("eclipselink.deploy-on-startup", "true");
-        // Общий кэш EclipseLink отдаёт объекты в обход БД, и уровень изоляции транзакции на такие чтения
-        // не действует: параллельные изменения не видны, а удалённый объект мог вернуться в кэш
         properties.put("eclipselink.cache.shared.default", "false");
         properties.put("eclipselink.logging.level", "WARNING");
         properties.put("eclipselink.logging.level.sql", "FINEST");
