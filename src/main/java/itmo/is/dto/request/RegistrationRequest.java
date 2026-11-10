@@ -22,4 +22,8 @@ public record RegistrationRequest (
     public boolean isRepeatPasswordValid() {
         return password.equals(repeatPassword);
     }
+
+    public RegistrationRequest {
+        username = username.trim();
+    }
 }

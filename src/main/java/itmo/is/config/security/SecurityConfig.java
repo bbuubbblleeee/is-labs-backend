@@ -40,7 +40,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/", "/index.html", "/assets/**").permitAll()
                     .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
-                    .requestMatchers("/api/**", "/ws/**").authenticated())
+                    .requestMatchers("/api/**", "/ws/**").authenticated()
+                    .anyRequest().permitAll())
             .exceptionHandling(e -> e
                     .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .logout(l -> l

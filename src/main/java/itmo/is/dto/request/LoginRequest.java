@@ -10,4 +10,7 @@ public record LoginRequest (
         @NotNull
         @NotBlank
         String password) {
+    public LoginRequest {
+        username = username.trim();
+    }
 }

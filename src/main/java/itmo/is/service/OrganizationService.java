@@ -27,6 +27,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -55,6 +56,7 @@ public class OrganizationService {
         return organizationMapper.toResponse(organization);
     }
 
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public @NonNull OrganizationResponse save(@NonNull OrganizationRequest request) {
         assertFullNameUnique(request.fullName(), null);
         Organization organization = organizationRepository.save(resolve(request));
@@ -62,6 +64,7 @@ public class OrganizationService {
         return organizationMapper.toResponse(organization);
     }
 
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public @NonNull OrganizationResponse update(@NonNull Long id, @NonNull OrganizationRequest request) {
         assertFullNameUnique(request.fullName(), id);
         Organization oldOrganization = getById(id);
@@ -71,6 +74,7 @@ public class OrganizationService {
         return organizationMapper.toResponse(oldOrganization);
     }
 
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public void removeById(@NonNull Long id) {
         Organization organization = getById(id);
         organizationRepository.delete(organization);

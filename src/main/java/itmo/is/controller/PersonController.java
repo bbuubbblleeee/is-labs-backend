@@ -45,9 +45,10 @@ public class PersonController {
     }
 
     @PostMapping("/register")
-    public PersonResponse register(@RequestBody @Valid RegistrationRequest request) {
-        Person person = personService.save(request);
-        return new PersonResponse(person.getId(), person.getUsername(), person.getRole().name());
+    public PersonResponse register(@RequestBody @Valid RegistrationRequest request, HttpServletRequest httpRequest,
+                                   HttpServletResponse httpResponse) {
+        personService.save(request);
+        return login(new LoginRequest(request.username(), request.password()), httpRequest, httpResponse);
     }
 
     @GetMapping("/me")

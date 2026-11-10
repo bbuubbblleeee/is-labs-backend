@@ -8,6 +8,7 @@ import itmo.is.dto.response.OrganizationResponse;
 import itmo.is.dto.response.RatingGroupResponse;
 import itmo.is.model.OrganizationType;
 import itmo.is.service.OrganizationService;
+import itmo.is.util.SerializationRetry;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -57,17 +58,17 @@ public class OrganizationController {
 
     @PostMapping
     public OrganizationResponse createOrganization(@RequestBody @Valid OrganizationRequest request) {
-        return organizationService.save(request);
+        return SerializationRetry.run(() -> organizationService.save(request));
     }
 
     @PutMapping("/{id}")
     public OrganizationResponse updateOrganization(@PathVariable Long id,
                                                    @RequestBody @Valid OrganizationRequest request) {
-        return organizationService.update(id, request);
+        return SerializationRetry.run(() -> organizationService.update(id, request));
     }
 
     @DeleteMapping("/{id}")
     public void deleteOrganization(@PathVariable Long id) {
-        organizationService.removeById(id);
+        SerializationRetry.run(() -> organizationService.removeById(id));
     }
 }
