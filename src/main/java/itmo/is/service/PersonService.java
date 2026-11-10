@@ -20,6 +20,7 @@ public class PersonService {
     private final PasswordEncoder passwordEncoder;
 
     public Person save(RegistrationRequest request) {
+        validatePasswords(request);
         String username = request.username().trim();
         if (personRepository.existsByUsername(username)){
             throw new BadRequestException(messages.getMessage("error.username_already_exists"), "username");
@@ -30,6 +31,12 @@ public class PersonService {
                 .role(Role.USER)
                 .build();
         return personRepository.save(person);
+    }
+
+    private void validatePasswords(RegistrationRequest request) {
+        if (!request.password().equals(request.repeatPassword())) {
+            throw new BadRequestException(messages.getMessage("validation.repeat_password.invalid"), "repeatPassword");
+        }
     }
 
 }

@@ -34,6 +34,10 @@ public class PersonController {
                         HttpServletResponse httpResponse) {
         Authentication auth = authenticationManager.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(request.username(), request.password()));
+        // Защита от фиксации сессии: после входа id сессии должен быть новым
+        if (httpRequest.getSession(false) != null) {
+            httpRequest.changeSessionId();
+        }
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(auth);
         SecurityContextHolder.setContext(context);

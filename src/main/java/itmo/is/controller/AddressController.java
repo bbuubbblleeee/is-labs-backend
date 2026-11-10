@@ -4,6 +4,7 @@ import itmo.is.dto.request.AddressRequest;
 import itmo.is.dto.response.AddressResponse;
 import itmo.is.dto.response.AddressWithUsageResponse;
 import itmo.is.service.AddressService;
+import itmo.is.util.SerializationRetry;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -31,6 +32,6 @@ public class AddressController {
     @DeleteMapping("/{id}")
     public void deleteAddress(@PathVariable Long id,
                               @RequestParam(value = "replacementId", required = false) @Nullable Long replacementId) {
-        addressService.removeById(id, replacementId);
+        SerializationRetry.run(() -> addressService.removeById(id, replacementId));
     }
 }

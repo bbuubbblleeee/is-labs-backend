@@ -66,15 +66,14 @@ public class OrganizationService {
 
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public @NonNull OrganizationResponse update(@NonNull Long id, @NonNull OrganizationRequest request) {
-        assertFullNameUnique(request.fullName(), id);
         Organization oldOrganization = getById(id);
+        assertFullNameUnique(request.fullName(), id);
         Organization newOrganization = resolve(request);
         updateOrganization(oldOrganization, newOrganization);
         publish(ActionType.UPDATE, id);
         return organizationMapper.toResponse(oldOrganization);
     }
 
-    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public void removeById(@NonNull Long id) {
         Organization organization = getById(id);
         organizationRepository.delete(organization);
@@ -111,7 +110,6 @@ public class OrganizationService {
     }
 
     @Transactional(readOnly = true)
-    //TODO
     public @NonNull OrganizationPageResponse findAll(@NonNull OrganizationFilter filter) {
         PageRequest pageRequest = PageRequest.of(filter.page(), filter.size(), parseSort(filter.sort()));
         Page<Organization> page = organizationRepository.findAll(OrganizationSpecifications.byFilter(filter),

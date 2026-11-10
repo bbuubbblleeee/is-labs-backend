@@ -4,6 +4,7 @@ import itmo.is.dto.request.CoordinatesRequest;
 import itmo.is.dto.response.CoordinatesResponse;
 import itmo.is.dto.response.CoordinatesWithUsageResponse;
 import itmo.is.service.CoordinatesService;
+import itmo.is.util.SerializationRetry;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -31,7 +32,7 @@ public class CoordinatesController {
     @DeleteMapping("/{id}")
     public void deleteCoordinates(@PathVariable Long id,
                               @RequestParam(value = "replacementId", required = false) @Nullable Long replacementId) {
-        coordinatesService.removeById(id, replacementId);
+        SerializationRetry.run(() -> coordinatesService.removeById(id, replacementId));
     }
 
 }

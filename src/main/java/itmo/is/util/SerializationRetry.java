@@ -4,14 +4,12 @@ import java.sql.SQLException;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 
-// PostgreSQL обрывает транзакцию REPEATABLE READ / SERIALIZABLE с кодом 40001, если она конфликтует
-// с параллельной. Такую транзакцию нужно просто выполнить заново - уже на свежих данных.
-// Вызывать только снаружи транзакции (из контроллера): каждая попытка - новая транзакция
 public final class SerializationRetry {
     private static final int MAX_ATTEMPTS = 10;
+    // постгрес обрывает транзакцию repeatable read/serializable с кодом 40001, если она конфликтует с параллельной
+    private static final String SERIALIZATION_FAILURE_CODE = "40001";
 
-    private SerializationRetry() {
-    }
+    private SerializationRetry() {}
 
     public static <T> T run(Supplier<T> action) {
         for (int attempt = 1; ; attempt++) {
@@ -26,26 +24,26 @@ public final class SerializationRetry {
         }
     }
 
-    public static void run(Runnable action) {
-        run(() -> {
-            action.run();
-            return null;
-        });
-    }
+//    public static void run(Runnable action) {
+//        run(() -> {
+//            action.run();
+//            return null;
+//        });
+//    }
 
     private static boolean isSerializationFailure(Throwable exception) {
         for (Throwable cause = exception; cause != null && cause.getCause() != cause; cause = cause.getCause()) {
-            if (cause instanceof SQLException sqlException && "40001".equals(sqlException.getSQLState())) {
+            if (cause instanceof SQLException sqlException
+                    && SERIALIZATION_FAILURE_CODE.equals(sqlException.getSQLState())) {
                 return true;
             }
         }
         return false;
     }
 
-    // Случайная пауза, чтобы конфликтующие запросы не повторились снова одновременно
     private static void pause(int attempt) {
         try {
-            Thread.sleep(ThreadLocalRandom.current().nextLong(10, 50L * attempt));
+            Thread.sleep(ThreadLocalRandom.current().nextLong(10, Math.min(1000L, 25L << attempt)));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
