@@ -8,7 +8,6 @@ import java.util.List;
 
 public interface ImportOperationRepository extends JpaRepository<ImportOperation, Long> {
 
-    // JOIN FETCH: пользователь нужен для каждой строки истории, грузим его тем же запросом
     @Query("SELECT i FROM ImportOperation i JOIN FETCH i.person ORDER BY i.id DESC")
     List<ImportOperation> findAllWithPerson();
 

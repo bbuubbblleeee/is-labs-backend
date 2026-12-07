@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class ImportOperation {
     @Id
+    //todo: мб поменять на GenerationType.IDENTITY, везде глянуть
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "import_seq_gen")
     @SequenceGenerator(name = "import_seq_gen", sequenceName = "import_operation_seq", allocationSize = 1)
     private Long id;

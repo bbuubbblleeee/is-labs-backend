@@ -3,11 +3,7 @@ package itmo.is.repository;
 import itmo.is.dto.request.OrganizationFilter;
 import itmo.is.model.Address;
 import itmo.is.model.Organization;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Join;
-import jakarta.persistence.criteria.JoinType;
-import jakarta.persistence.criteria.Predicate;
-import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.*;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
