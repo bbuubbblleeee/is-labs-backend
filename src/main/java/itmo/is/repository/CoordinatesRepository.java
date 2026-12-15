@@ -17,9 +17,6 @@ public interface CoordinatesRepository extends JpaRepository<Coordinates, Long> 
             """)
     List<UsageCount> countUsages();
 
-    @Query("SELECT COUNT(o) FROM Organization o WHERE o.coordinates.id = :id")
-    long countUsagesById(Long id);
-
     @Modifying
     @Query("UPDATE Organization o SET o.coordinates = :to WHERE o.coordinates = :from")
     void rebind(Coordinates from, Coordinates to);

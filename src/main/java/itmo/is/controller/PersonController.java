@@ -26,7 +26,7 @@ public class PersonController {
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
     private final PersonService personService;
-    private static Messages messages;
+    private final Messages messages;
 
     @PostMapping("/login")
     public PersonResponse login(@RequestBody @Valid LoginRequest request, HttpServletRequest httpRequest,
@@ -36,7 +36,7 @@ public class PersonController {
         if (!(auth.getPrincipal() instanceof PersonDetails details)) {
             throw new IllegalStateException(messages.getMessage("registration.error.unexpected_principal_type"));
         }
-        // Защита от фиксации сессии: после входа id сессии должен быть новым
+        // защита от фиксации сессии: после входа id сессии должен быть новым
         if (httpRequest.getSession(false) != null) {
             httpRequest.changeSessionId();
         }
@@ -44,7 +44,7 @@ public class PersonController {
         context.setAuthentication(auth);
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, httpRequest, httpResponse);
-        return new PersonResponse(details.getId(), details.getUsername(), details.getRole().name());
+        return me(details);
     }
 
     @PostMapping("/register")

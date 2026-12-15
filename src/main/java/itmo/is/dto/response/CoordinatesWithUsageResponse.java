@@ -1,10 +1,3 @@
 package itmo.is.dto.response;
 
-import lombok.Getter;
-import lombok.Setter;
-
-public class CoordinatesWithUsageResponse extends CoordinatesResponse {
-    @Setter
-    @Getter
-    private long usageCount;
-}
+public record CoordinatesWithUsageResponse(Long id, long x, Double y, long usageCount) {}

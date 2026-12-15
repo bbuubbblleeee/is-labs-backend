@@ -12,32 +12,37 @@ import org.jspecify.annotations.Nullable;
 import java.util.Date;
 
 @Entity
-@Builder
+@Table(check = {
+        @CheckConstraint(name = "organization_positive_id", constraint = "id > 0"),
+        @CheckConstraint(name = "organization_nonblank_name", constraint = "length(trim(name)) > 0"),
+        @CheckConstraint(name = "organization_positive_turnover", constraint = "annual_turnover > 0"),
+        @CheckConstraint(name = "organization_positive_employees_count", constraint = "employees_count > 0"),
+        @CheckConstraint(name = "organization_positive_rating", constraint = "rating > 0"),
+        @CheckConstraint(name = "organization_nonblank_full_name", constraint = "length(trim(full_name)) > 0")
+})
+@NamedEntityGraph(name = "Organization.details",
+        attributeNodes = {
+                @NamedAttributeNode("coordinates"),
+                @NamedAttributeNode(value = "officialAddress", subgraph = "address"),
+                @NamedAttributeNode(value = "postalAddress", subgraph = "address")
+        },
+        subgraphs = @NamedSubgraph(name = "address", attributeNodes = @NamedAttributeNode("town")))
 @Getter
 @Setter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@NoArgsConstructor
 public class Organization {
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "org_seq_gen")
-    @SequenceGenerator(
-            name = "org_seq_gen",
-            sequenceName = "organization_seq",
-            initialValue = 1,
-            allocationSize = 1
-    )
-    @Column(columnDefinition = "BIGINT CHECK (id > 0)")
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
     private long id;
 
     @NotBlank
-    @Column(columnDefinition = "TEXT NOT NULL CHECK (length(trim(name)) > 0)")
+    @Column(nullable = false, columnDefinition = "text")
     private String name;
 
 
     @NotNull
     @Valid
-    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
-    @JoinColumn(nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Coordinates coordinates;
 
     @NotNull
@@ -46,41 +51,33 @@ public class Organization {
 
     @Nullable
     @Valid
-    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
-    @JoinColumn(name = "official_address_id", columnDefinition = "BIGINT NULL")
+    @ManyToOne(fetch = FetchType.LAZY)
     private Address officialAddress;
 
     @Positive
-    @Column(name = "annual_turnover",
-            columnDefinition = "DOUBLE PRECISION NOT NULL CHECK (annual_turnover > 0)")
+    @Column(name = "annual_turnover", nullable = false)
     private double annualTurnover;
 
     @Positive
-    @Column(name = "employees_count",
-            columnDefinition = "BIGINT NOT NULL CHECK (employees_count > 0)")
+    @Column(name = "employees_count", nullable = false)
     private long employeesCount;
 
     @Nullable
     @Positive
-    @Column(columnDefinition = "DOUBLE PRECISION CHECK (rating > 0)")
     private Double rating;
 
     @NotBlank
     @Size(max = 1118)
-    @Column(name = "full_name",
-            columnDefinition = "varchar(1118) NOT NULL CHECK (length(trim(full_name)) > 0)")
+    @Column(name = "full_name", length = 1118, nullable = false)
     private String fullName;
 
     @Nullable
     @Enumerated(EnumType.STRING)
-    @Column(columnDefinition = "varchar(32) CHECK (type IN ('COMMERCIAL', 'TRUST', 'OPEN_JOINT_STOCK_COMPANY'))")
     private OrganizationType type;
 
     @NotNull
     @Valid
-    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
-    @JoinColumn(name = "postal_address_id",
-            nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Address postalAddress;
 
     @PrePersist

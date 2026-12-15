@@ -25,9 +25,9 @@ public class SpringMvcDispatcherServletInitializer extends AbstractAnnotationCon
     @Override
     protected void customizeRegistration(ServletRegistration.Dynamic registration) {
         registration.setMultipartConfig(new MultipartConfigElement(
-                null,
+                null, // используем временный каталог tomcat
                 10 * 1024 * 1024,
                 12 * 1024 * 1024,
-                0));
+                0 )); // все на диск
     }
 }

@@ -8,29 +8,22 @@ import org.jspecify.annotations.Nullable;
 
 
 @Entity
+@Table(check = @CheckConstraint(name = "address_positive_id", constraint = "id > 0"))
 @Builder
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Address {
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "addr_seq_gen")
-    @SequenceGenerator(
-            name = "addr_seq_gen",
-            sequenceName = "address_seq",
-            initialValue = 1,
-            allocationSize = 1
-    )
-    @Column(columnDefinition = "BIGINT CHECK (id > 0)")
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
     private long id;
 
     @NotNull
-    @Column(columnDefinition = "TEXT NOT NULL")
+    @Column(nullable = false, columnDefinition = "text")
     private String street;
 
     @Nullable
     @Valid
-    @ManyToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
-    @JoinColumn(columnDefinition = "BIGINT NULL")
+    @ManyToOne(fetch = FetchType.LAZY)
     private Location town;
 }

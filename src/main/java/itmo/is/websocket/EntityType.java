@@ -1,7 +1,6 @@
 package itmo.is.websocket;
 
 import com.fasterxml.jackson.annotation.JsonValue;
-import lombok.Getter;
 
 public enum EntityType {
     ORGANIZATION("organization"),
@@ -10,7 +9,6 @@ public enum EntityType {
     LOCATIONS("locations");
 
     @JsonValue
-    @Getter
     private final String value;
 
     EntityType(String value) {

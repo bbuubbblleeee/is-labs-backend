@@ -2,9 +2,7 @@ package itmo.is.dto.request;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Positive;
-import lombok.Builder;
 
-@Builder
 public record LocationRequest(
         @Positive
         Long id,

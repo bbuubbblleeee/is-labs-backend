@@ -1,8 +1,5 @@
 package itmo.is.config;
 
-import org.modelmapper.ModelMapper;
-import org.modelmapper.config.Configuration.AccessLevel;
-import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.*;
 import org.springframework.context.support.ReloadableResourceBundleMessageSource;
@@ -10,6 +7,7 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartResolver;
 import org.springframework.web.multipart.support.StandardServletMultipartResolver;
+import tools.jackson.databind.json.JsonMapper;
 
 @Configuration
 @ComponentScan(
@@ -19,18 +17,11 @@ import org.springframework.web.multipart.support.StandardServletMultipartResolve
             @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebConfig.class)
     }
 )
-@Import(PersistenceConfig.class)
 public class RootConfig {
 
     @Bean
-    public ModelMapper modelMapper(){
-        ModelMapper mapper = new ModelMapper();
-        mapper.getConfiguration()
-                .setMatchingStrategy(MatchingStrategies.STRICT)
-                .setFieldMatchingEnabled(true)
-                .setSkipNullEnabled(true)
-                .setFieldAccessLevel(AccessLevel.PRIVATE);
-        return mapper;
+    public JsonMapper jsonMapper() {
+        return JsonMapper.builder().build();
     }
 
     @Bean

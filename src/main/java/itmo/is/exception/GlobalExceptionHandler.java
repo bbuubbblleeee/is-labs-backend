@@ -2,6 +2,7 @@ package itmo.is.exception;
 
 import itmo.is.dto.response.ErrorResponse;
 import itmo.is.util.Messages;
+import itmo.is.util.SqlStates;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +25,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MultipartException;
 
-import java.sql.SQLException;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -38,10 +38,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleException(ResourceNotFoundException exception) {
         String message = messages.getMessage(exception.getMessage(),
                 new Object[]{exception.getResourceName(), exception.getId()});
-        ErrorResponse errorResponse = new ErrorResponse(message,
-                Map.of(exception.getField(), message));
-        log.error(errorResponse);
-        return new ResponseEntity<>(errorResponse, HttpStatus.NOT_FOUND);
+        return error(HttpStatus.NOT_FOUND, message, Map.of(exception.getField(), message));
     }
 
     @ExceptionHandler(value = MethodArgumentNotValidException.class)
@@ -56,58 +53,42 @@ public class GlobalExceptionHandler {
                         (existingValue, newValue) -> existingValue
                 ));
 
-        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage("error.invalid_query"), errors);
-        log.error(errorResponse);
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+        return error(HttpStatus.BAD_REQUEST, messages.getMessage("error.invalid_query"), errors);
     }
 
-    @ExceptionHandler(value = {IllegalReplacementIdException.class, BadRequestException.class})
-    public ResponseEntity<ErrorResponse> handleBadRequestFieldAwareException(Exception exception) {
-        FieldAware fieldAware = (FieldAware) exception;
-        ErrorResponse errorResponse = new ErrorResponse(exception.getMessage(),
-                Map.of(fieldAware.getField(), exception.getMessage()));
-        log.error(errorResponse);
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ErrorResponse> handleException(BadRequestException exception) {
+        return error(HttpStatus.BAD_REQUEST, exception.getMessage(),
+                Map.of(exception.getField(), exception.getMessage()));
     }
-
 
     @ExceptionHandler(value = ImportFileException.class)
     public ResponseEntity<ErrorResponse> handleException(ImportFileException exception) {
-        ErrorResponse errorResponse = new ErrorResponse(exception.getMessage(), exception.getErrors());
-        log.error(errorResponse);
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+        return error(HttpStatus.BAD_REQUEST, exception.getMessage(), exception.getErrors());
     }
 
     // Запрос на импорт пришёл не как multipart/form-data или файл слишком большой
     @ExceptionHandler(value = MultipartException.class)
     public ResponseEntity<ErrorResponse> handleException(MultipartException exception) {
-        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage("error.invalid_query"),
+        return error(HttpStatus.BAD_REQUEST, messages.getMessage("error.invalid_query"),
                 Map.of("file", messages.getMessage("error.invalid_value")));
-        log.error(errorResponse);
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(value = HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleException(HttpMessageNotReadableException exception) {
-        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage("error.invalid_query_body"), Map.of());
-        log.error(errorResponse);
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+        return error(HttpStatus.BAD_REQUEST, messages.getMessage("error.invalid_query_body"), Map.of());
     }
 
     @ExceptionHandler(value = MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleException(MethodArgumentTypeMismatchException exception) {
-        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage("error.invalid_query"),
+        return error(HttpStatus.BAD_REQUEST, messages.getMessage("error.invalid_query"),
                 Map.of(exception.getName(), messages.getMessage("error.invalid_value")));
-        log.error(errorResponse);
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(value = MissingServletRequestParameterException.class)
     public ResponseEntity<ErrorResponse> handleException(MissingServletRequestParameterException exception) {
-        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage("error.invalid_query"),
+        return error(HttpStatus.BAD_REQUEST, messages.getMessage("error.invalid_query"),
                 Map.of(exception.getParameterName(), messages.getMessage("error.required_value")));
-        log.error(errorResponse);
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(value = ConstraintViolationException.class)
@@ -118,21 +99,16 @@ public class GlobalExceptionHandler {
                         ConstraintViolation::getMessage,
                         (existingValue, newValue) -> existingValue
                 ));
-        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage("error.invalid_data"), errors);
-        log.error(errorResponse);
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+        return error(HttpStatus.BAD_REQUEST, messages.getMessage("error.invalid_data"), errors);
     }
 
     @ExceptionHandler(value = {UsernameNotFoundException.class, BadCredentialsException.class})
     public ResponseEntity<ErrorResponse> handleBadCredentials(AuthenticationException exception) {
-        String message = messages.getMessage("error.bad_credentials");
-        log.error(message);
-        return new ResponseEntity<>(new ErrorResponse(message, Map.of()), HttpStatus.UNAUTHORIZED);
+        return error(HttpStatus.UNAUTHORIZED, messages.getMessage("error.bad_credentials"), Map.of());
     }
 
     @ExceptionHandler(value = TransactionSystemException.class)
     public ResponseEntity<ErrorResponse> handleException(TransactionSystemException exception) {
-        log.error(exception);
         if (exception.getRootCause() instanceof ConstraintViolationException violation) {
             return handleException(violation);
         }
@@ -141,44 +117,22 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(value = Exception.class)
     public ResponseEntity<ErrorResponse> handleException(Exception exception) {
-        log.error(exception);
         if (exception instanceof org.springframework.web.ErrorResponse springError) {
             HttpStatusCode status = springError.getStatusCode();
-            return new ResponseEntity<>(new ErrorResponse(messages.getMessage("error.query_error",
-                    new Object[]{status.value()}), Map.of()), status);
+            return error(status, messages.getMessage("error.query_error", new Object[]{status.value()}), Map.of());
         }
-        // SERIALIZABLE-транзакция не смогла выполниться из-за параллельной транзакции
-        if (hasSqlState(exception, "40001")) {
-            ErrorResponse errorResponse = new ErrorResponse(
-                    messages.getMessage("error.serialization_failure"),
-                    Map.of());
-            return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
+        if (SqlStates.contains(exception, SqlStates.SERIALIZATION_FAILURE)) {
+            return error(HttpStatus.CONFLICT, messages.getMessage("error.serialization_failure"), Map.of());
         }
-        // Нарушение ограничения БД
-        if (hasSqlState(exception, "23")) {
-            ErrorResponse errorResponse = new ErrorResponse(
-                    messages.getMessage("error.integrity_violation"),
-                    Map.of());
-            return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
+        if (SqlStates.contains(exception, SqlStates.INTEGRITY_VIOLATION_CLASS)) {
+            return error(HttpStatus.CONFLICT, messages.getMessage("error.integrity_violation"), Map.of());
         }
         log.error("Необработанная ошибка", exception);
-        ErrorResponse errorResponse = new ErrorResponse(messages.getMessage("error.server_error"), Map.of());
-        return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, messages.getMessage("error.server_error"), Map.of());
     }
 
-    private boolean hasSqlState(Throwable exception, String sqlStatePrefix) {
-        log.error(exception);
-        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
-            if (cause instanceof SQLException sqlException
-                    && sqlException.getSQLState() != null
-                    && sqlException.getSQLState().startsWith(sqlStatePrefix)) {
-                return true;
-            }
-            if (cause.getCause() == cause) {
-                break;
-            }
-        }
-        return false;
+    private static ResponseEntity<ErrorResponse> error(HttpStatusCode status, String message,
+                                                      Map<String, String> errors) {
+        return ResponseEntity.status(status).body(new ErrorResponse(message, errors));
     }
-
 }

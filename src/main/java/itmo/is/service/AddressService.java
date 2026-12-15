@@ -4,12 +4,12 @@ import itmo.is.dto.request.AddressRequest;
 import itmo.is.dto.response.AddressResponse;
 import itmo.is.dto.response.AddressWithUsageResponse;
 import itmo.is.exception.BadRequestException;
-import itmo.is.exception.IllegalReplacementIdException;
 import itmo.is.exception.ResourceNotFoundException;
 import itmo.is.mapper.AddressMapper;
 import itmo.is.model.Address;
 import itmo.is.model.Location;
 import itmo.is.repository.AddressRepository;
+import itmo.is.repository.OrganizationRepository;
 import itmo.is.repository.projection.UsageCount;
 import itmo.is.util.FieldPath;
 import itmo.is.util.Messages;
@@ -24,7 +24,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -34,12 +33,13 @@ import java.util.stream.Collectors;
 @Transactional
 public class AddressService {
     private final AddressRepository addressRepository;
+    private final OrganizationRepository organizationRepository;
     private final AddressMapper addressMapper;
     private final LocationService locationService;
     private final ApplicationEventPublisher eventPublisher;
     private final Messages messages;
 
-    public @NonNull AddressResponse save(@NonNull AddressRequest request) {
+    public @Nullable AddressResponse save(@NonNull AddressRequest request) {
         if (request.id() != null) {
             throw new BadRequestException(messages.getMessage("address.error.no_id_in_create_function"), "id");
         }
@@ -53,34 +53,27 @@ public class AddressService {
         List<Address> addresses = addressRepository.findAllByOrderByIdAsc();
         Map<Long, Long> usageCount = addressRepository.countUsages().stream()
                 .collect(Collectors.toMap(UsageCount::id, UsageCount::count));
-        List<AddressWithUsageResponse> response = new ArrayList<>();
-        for (Address address : addresses) {
-            response.add(addressMapper
-                    .toResponseWithUsage(address,
-                            usageCount.getOrDefault(address.getId(), 0L)));
-        }
-        return response;
+        return addresses.stream()
+                .map(item -> addressMapper.toResponseWithUsage(item, usageCount.getOrDefault(item.getId(), 0L)))
+                .toList();
     }
 
     @Transactional(isolation = Isolation.REPEATABLE_READ)
     public void removeById(@NonNull Long id, @Nullable Long replacementId) {
         Address address = findByIdOrThrow(id, "id");
-        long usageCount = addressRepository.countUsagesById(id);
-        if (usageCount == 0){
-            addressRepository.delete(address);
-            publish(ActionType.DELETE, id);
-            return;
+        if (organizationRepository.existsByOfficialAddressIdOrPostalAddressId(id, id)) {
+            if (replacementId == null) {
+                throw new BadRequestException(messages.getMessage("address.error.replace_required"),
+                        "replacementId");
+            }
+            if (replacementId.equals(id)) {
+                throw new BadRequestException(messages.getMessage("address.error.replacement_and_delete_equals"),
+                        "replacementId");
+            }
+            Address replacement = findByIdOrThrow(replacementId, "replacementId");
+            addressRepository.rebindOfficialAddress(address, replacement);
+            addressRepository.rebindPostalAddress(address, replacement);
         }
-        if (replacementId == null) {
-            throw new IllegalReplacementIdException(messages.getMessage("address.error.replace_required"),
-                    "replacementId");
-        }
-        if (replacementId.equals(id)) {
-            throw new IllegalReplacementIdException(messages
-                    .getMessage("address.error.replacement_and_delete_equals"), "replacementId");
-        }
-        Address newAddress = findByIdOrThrow(replacementId, "replacementId");
-        addressRepository.rebind(address, newAddress);
         addressRepository.delete(address);
         publish(ActionType.DELETE, id);
     }

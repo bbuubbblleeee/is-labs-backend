@@ -6,31 +6,25 @@ import itmo.is.dto.response.AddressWithUsageResponse;
 import itmo.is.model.Address;
 import itmo.is.model.Location;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
 public class AddressMapper {
-    private final ModelMapper modelMapper;
+    private final LocationMapper locationMapper;
 
-    public @NonNull Address toEntity(@NonNull AddressRequest addressRequest, @Nullable Location town) {
-        return Address.builder()
-                .street(addressRequest.street())
-                .town(town)
-                .build();
+    public Address toEntity(AddressRequest request, @Nullable Location town) {
+        return Address.builder().street(request.street()).town(town).build();
     }
 
-
-    public @NonNull AddressWithUsageResponse toResponseWithUsage(@NonNull Address address, long usageCount) {
-        AddressWithUsageResponse response = modelMapper.map(address, AddressWithUsageResponse.class);
-        response.setUsageCount(usageCount);
-        return response;
+    public AddressWithUsageResponse toResponseWithUsage(Address address, long usageCount) {
+        return new AddressWithUsageResponse(address.getId(), address.getStreet(),
+                locationMapper.toResponse(address.getTown()), usageCount);
     }
 
-    public @NonNull AddressResponse toResponse(@NonNull Address address) {
-        return modelMapper.map(address, AddressResponse.class);
+    public @Nullable AddressResponse toResponse(@Nullable Address address) {
+        return address == null ? null : new AddressResponse(address.getId(), address.getStreet(),
+                locationMapper.toResponse(address.getTown()));
     }
 }

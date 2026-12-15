@@ -7,28 +7,26 @@ import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
 @Entity
+@Table(check = {
+        @CheckConstraint(name = "coordinates_positive_id", constraint = "id > 0"),
+        @CheckConstraint(name = "coordinates_min_x", constraint = "x > -559"),
+        @CheckConstraint(name = "coordinates_min_y", constraint = "y > -999")
+})
 @Builder
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Coordinates {
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "coord_seq_gen")
-    @SequenceGenerator(
-            name = "coord_seq_gen",
-            sequenceName = "coordinates_seq",
-            initialValue = 1,
-            allocationSize = 1
-    )
-    @Column(columnDefinition = "BIGINT CHECK (id > 0)")
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
     private long id;
 
     @Min(-558)
-    @Column(columnDefinition = "BIGINT NOT NULL CHECK (x > -559)")
+    @Column(nullable = false)
     private long x;
 
     @NotNull
     @DecimalMin(value = "-999", inclusive = false)
-    @Column(columnDefinition = "DOUBLE PRECISION NOT NULL CHECK (y > -999)")
+    @Column(nullable = false)
     private Double y;
 }

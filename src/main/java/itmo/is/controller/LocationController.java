@@ -28,7 +28,7 @@ public class LocationController {
     }
 
     @DeleteMapping("/{id}")
-    public void deleteCoordinates(@PathVariable Long id) {
+    public void deleteLocation(@PathVariable Long id) {
         SerializationRetry.run(() -> locationService.removeById(id));
     }
 }

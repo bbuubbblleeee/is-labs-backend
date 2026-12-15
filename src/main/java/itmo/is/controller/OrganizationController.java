@@ -48,7 +48,7 @@ public class OrganizationController {
 
     @PostMapping("/special/change-address-of-largest")
     public List<OrganizationResponse> changeAddressOfTwoLargest(@RequestBody @Valid UpdateOrganizationAddressRequest request) {
-        return organizationService.changeAddressOfTwoLargest(request);
+        return SerializationRetry.run(() -> organizationService.changeAddressOfTwoLargest(request));
     }
 
     @GetMapping("/{id}")

@@ -4,9 +4,7 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
-import lombok.Builder;
 
-@Builder
 public record CoordinatesRequest(
         @Positive
         Long id,

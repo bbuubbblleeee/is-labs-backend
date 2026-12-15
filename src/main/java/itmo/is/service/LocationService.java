@@ -16,13 +16,13 @@ import itmo.is.websocket.EntityChangedEvent;
 import itmo.is.websocket.EntityType;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -38,7 +38,7 @@ public class LocationService {
     private final Messages messages;
 
 
-    public @NonNull LocationResponse save(@NonNull LocationRequest request) {
+    public @Nullable LocationResponse save(@NonNull LocationRequest request) {
         if (request.id() != null) {
             throw new BadRequestException(messages.getMessage("location.error.no_id_in_create_function"), "id");
         }
@@ -52,13 +52,9 @@ public class LocationService {
         List<Location> locations = locationRepository.findAll(Sort.by("id"));
         Map<Long, Long> usageCount = locationRepository.countUsages().stream()
                 .collect(Collectors.toMap(UsageCount::id, UsageCount::count));
-        List<LocationWithUsageResponse> response = new ArrayList<>();
-        for (Location location : locations) {
-            response.add(locationMapper
-                    .toResponseWithUsage(location,
-                            usageCount.getOrDefault(location.getId(), 0L)));
-        }
-        return response;
+        return locations.stream()
+                .map(item -> locationMapper.toResponseWithUsage(item, usageCount.getOrDefault(item.getId(), 0L)))
+                .toList();
     }
 
     @Transactional(isolation = Isolation.REPEATABLE_READ)

@@ -28,9 +28,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -59,25 +59,25 @@ public class OrganizationService {
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public @NonNull OrganizationResponse save(@NonNull OrganizationRequest request) {
         assertFullNameUnique(request.fullName(), null);
-        Organization organization = organizationRepository.save(resolve(request));
-        publish(ActionType.CREATE, organization.getId());
-        return organizationMapper.toResponse(organization);
+        Organization organization = new Organization();
+        update(organization, request);
+        Organization saved = organizationRepository.save(organization);
+        publish(ActionType.CREATE, saved.getId());
+        return organizationMapper.toResponse(saved);
     }
 
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public @NonNull OrganizationResponse update(@NonNull Long id, @NonNull OrganizationRequest request) {
-        Organization oldOrganization = getById(id);
+        Organization organization = getById(id);
         assertFullNameUnique(request.fullName(), id);
-        Organization newOrganization = resolve(request);
-        updateOrganization(oldOrganization, newOrganization);
+        update(organization, request);
         publish(ActionType.UPDATE, id);
-        return organizationMapper.toResponse(oldOrganization);
+        return organizationMapper.toResponse(organization);
     }
 
     @Transactional(isolation = Isolation.REPEATABLE_READ)
     public void removeById(@NonNull Long id) {
-        Organization organization = getById(id);
-        organizationRepository.delete(organization);
+        organizationRepository.delete(organizationRepository.findById(id).orElseThrow(() -> notFound(id)));
         publish(ActionType.DELETE, id);
     }
 
@@ -87,39 +87,35 @@ public class OrganizationService {
 
     private @NonNull Organization getById(@NonNull Long id) {
         return organizationRepository.findWithRelationsById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("организация", "id", id));
+                .orElseThrow(() -> notFound(id));
     }
 
-    private void updateOrganization(@NonNull Organization oldOrganization, @NonNull Organization newOrganization) {
-        oldOrganization.setName(newOrganization.getName());
-        oldOrganization.setCoordinates(newOrganization.getCoordinates());
-        oldOrganization.setAnnualTurnover(newOrganization.getAnnualTurnover());
-        oldOrganization.setType(newOrganization.getType());
-        oldOrganization.setFullName(newOrganization.getFullName());
-        oldOrganization.setRating(newOrganization.getRating());
-        oldOrganization.setEmployeesCount(newOrganization.getEmployeesCount());
-        oldOrganization.setOfficialAddress(newOrganization.getOfficialAddress());
-        oldOrganization.setPostalAddress(newOrganization.getPostalAddress());
+    private ResourceNotFoundException notFound(long id) {
+        return new ResourceNotFoundException("организация", "id", id);
     }
 
-    private @NonNull Organization resolve(@NonNull OrganizationRequest request) {
+    private void update(Organization organization, OrganizationRequest request) {
         Coordinates coordinates = coordinatesService.resolve(request.coordinates(), "coordinates");
-        Address officialAddress = request.officialAddress() == null ? null :
-                addressService.resolve(request.officialAddress(), "officialAddress");
+        Address officialAddress = addressService.resolve(request.officialAddress(), "officialAddress");
         Address postalAddress = addressService.resolve(request.postalAddress(), "postalAddress");
-        return organizationMapper.toEntity(request, coordinates, officialAddress, postalAddress);
+        organization.setCoordinates(coordinates);
+        organization.setOfficialAddress(officialAddress);
+        organization.setPostalAddress(postalAddress);
+        organization.setName(request.name());
+        organization.setAnnualTurnover(request.annualTurnover());
+        organization.setEmployeesCount(request.employeesCount());
+        organization.setRating(request.rating());
+        organization.setFullName(request.fullName());
+        organization.setType(request.type());
     }
 
     @Transactional(readOnly = true)
     public @NonNull OrganizationPageResponse findAll(@NonNull OrganizationFilter filter) {
         PageRequest pageRequest = PageRequest.of(filter.page(), filter.size(), parseSort(filter.sort()));
-        Page<Organization> page = organizationRepository.findAll(OrganizationSpecifications.byFilter(filter),
-                pageRequest);
-        List<OrganizationResponse> response = new ArrayList<>();
-        for (Organization organization : page.getContent()) {
-            response.add(organizationMapper.toResponse(organization));
-        }
-        return organizationMapper.toPageResponse(response, page.getTotalElements(), page.getTotalPages(),
+        Page<OrganizationResponse> page = organizationRepository
+                .findAll(OrganizationSpecifications.byFilter(filter), pageRequest)
+                .map(organizationMapper::toResponse);
+        return new OrganizationPageResponse(page.getContent(), page.getTotalElements(), page.getTotalPages(),
                 page.getNumber(), page.getSize());
     }
 
@@ -146,9 +142,7 @@ public class OrganizationService {
 
     @Transactional(readOnly = true)
     public List<RatingGroupResponse> findRatingGroups() {
-        return organizationRepository.findRatingGroups().stream()
-                .map(group -> new RatingGroupResponse(group.rating(), group.count()))
-                .toList();
+        return organizationRepository.findRatingGroups();
     }
 
     @Transactional(readOnly = true)
@@ -164,12 +158,9 @@ public class OrganizationService {
         if (greaterTypes.isEmpty()) {
             return List.of();
         }
-        List<Organization> organizations = organizationRepository.findByTypeIn(greaterTypes);
-        List<OrganizationResponse> response = new ArrayList<>();
-        for (Organization organization : organizations) {
-            response.add(organizationMapper.toResponse(organization));
-        }
-        return response;
+        return organizationRepository.findByTypeInOrderByIdAsc(greaterTypes).stream()
+                .map(organizationMapper::toResponse)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -177,27 +168,23 @@ public class OrganizationService {
         if (limit < 1 || limit > 100) {
             throw new BadRequestException(messages.getMessage("limit.error.should_be_between"), "limit");
         }
-        List<Organization> organizations = organizationRepository.findTopByAnnualTurnover(Limit.of(limit));
-        List<OrganizationResponse> response = new ArrayList<>();
-        for (Organization organization : organizations) {
-            response.add(organizationMapper.toResponse(organization));
-        }
-        return response;
+        return organizationRepository.findByOrderByAnnualTurnoverDescIdAsc(Limit.of(limit)).stream()
+                .map(organizationMapper::toResponse)
+                .toList();
     }
 
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public List<OrganizationResponse> changeAddressOfTwoLargest(@NonNull UpdateOrganizationAddressRequest request) {
-        Address address = addressService.resolve(request.getAddress(), "address");
-        List<Organization> organizations = organizationRepository.findTopByAnnualTurnover(Limit.of(2));
-        List<OrganizationResponse> response = new ArrayList<>();
+        Address address = addressService.resolve(request.address(), "address");
+        List<Organization> organizations = organizationRepository.findByOrderByAnnualTurnoverDescIdAsc(Limit.of(2));
         for (Organization organization : organizations) {
-            switch (request.getTarget()){
+            switch (request.target()) {
                 case POSTAL -> organization.setPostalAddress(address);
                 case OFFICIAL -> organization.setOfficialAddress(address);
             }
             publish(ActionType.UPDATE, organization.getId());
-            response.add(organizationMapper.toResponse(organization));
         }
-        return response;
+        return organizations.stream().map(organizationMapper::toResponse).toList();
     }
 
     private void assertFullNameUnique(String fullName, Long id) {

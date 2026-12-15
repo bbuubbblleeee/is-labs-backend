@@ -17,12 +17,12 @@ public class AdminInitializer {
     private final PersonRepository personRepository;
     private final PasswordEncoder passwordEncoder;
     @Value("${admin.username}")
-    String username;
+    private String username;
     @Value("${admin.password}")
-    String password;
+    private String password;
 
     @Transactional
-    @EventListener(ContextRefreshedEvent.class)
+    @EventListener(value = ContextRefreshedEvent.class, condition = "#root.event.applicationContext.parent == null")
     public void initialize() {
         if (!personRepository.existsByRole(Role.ADMIN)) {
             personRepository.save(Person.builder().username(username)

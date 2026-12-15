@@ -11,7 +11,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class UpdatesNotifier {
 
     private final UpdatesWebSocketHandler updatesWebSocketHandler;
-    private final JsonMapper jsonMapper = JsonMapper.builder().build();
+    private final JsonMapper jsonMapper;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onEntityChanged(EntityChangedEvent event) {

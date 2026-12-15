@@ -4,27 +4,19 @@ import itmo.is.dto.request.CoordinatesRequest;
 import itmo.is.dto.response.CoordinatesResponse;
 import itmo.is.dto.response.CoordinatesWithUsageResponse;
 import itmo.is.model.Coordinates;
-import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.NonNull;
-import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
 public class CoordinatesMapper {
-    private final ModelMapper modelMapper;
-
-    public @NonNull Coordinates toEntity(@NonNull CoordinatesRequest coordinatesRequest) {
-        return modelMapper.map(coordinatesRequest, Coordinates.class);
+    public Coordinates toEntity(CoordinatesRequest request) {
+        return Coordinates.builder().x(request.x()).y(request.y()).build();
     }
 
-    public @NonNull CoordinatesWithUsageResponse toResponseWithUsage(@NonNull Coordinates coordinates, long usageCount) {
-        CoordinatesWithUsageResponse response = modelMapper.map(coordinates, CoordinatesWithUsageResponse.class);
-        response.setUsageCount(usageCount);
-        return response;
+    public CoordinatesWithUsageResponse toResponseWithUsage(Coordinates entity, long usageCount) {
+        return new CoordinatesWithUsageResponse(entity.getId(), entity.getX(), entity.getY(), usageCount);
     }
 
-    public @NonNull CoordinatesResponse toResponse(@NonNull Coordinates coordinates) {
-        return modelMapper.map(coordinates, CoordinatesResponse.class);
+    public CoordinatesResponse toResponse(Coordinates entity) {
+        return new CoordinatesResponse(entity.getId(), entity.getX(), entity.getY());
     }
 }

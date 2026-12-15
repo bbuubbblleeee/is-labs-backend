@@ -3,7 +3,7 @@ package itmo.is.exception;
 import lombok.Getter;
 
 @Getter
-public class ResourceNotFoundException extends RuntimeException implements FieldAware {
+public class ResourceNotFoundException extends RuntimeException {
     private final String field;
     private final String resourceName;
     private final long id;

@@ -19,9 +19,9 @@ public class PersonService {
     private final Messages messages;
     private final PasswordEncoder passwordEncoder;
 
-    public Person save(RegistrationRequest request) {
+    public void save(RegistrationRequest request) {
         validatePasswords(request);
-        String username = request.username().trim();
+        String username = request.username();
         if (personRepository.existsByUsername(username)){
             throw new BadRequestException(messages.getMessage("error.username_already_exists"), "username");
         }
@@ -30,7 +30,7 @@ public class PersonService {
                 .password(passwordEncoder.encode(request.password()))
                 .role(Role.USER)
                 .build();
-        return personRepository.save(person);
+        personRepository.save(person);
     }
 
     private void validatePasswords(RegistrationRequest request) {

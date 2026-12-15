@@ -5,20 +5,14 @@ import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
 @Entity
+@Table(check = @CheckConstraint(name = "location_positive_id", constraint = "id > 0"))
 @Builder
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Location {
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "loc_seq_gen")
-    @SequenceGenerator(
-            name = "loc_seq_gen",
-            sequenceName = "location_seq",
-            initialValue = 1,
-            allocationSize = 1
-    )
-    @Column(columnDefinition = "BIGINT CHECK (id > 0)")
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
     private long id;
 
     @NotNull

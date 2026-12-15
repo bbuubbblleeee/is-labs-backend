@@ -32,7 +32,7 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class ImportService {
-    private final JsonMapper jsonMapper = JsonMapper.builder().build();
+    private final JsonMapper jsonMapper;
     private final OrganizationService organizationService;
     private final ImportOperationRepository importOperationRepository;
     private final PersonRepository personRepository;
@@ -52,32 +52,28 @@ public class ImportService {
                         Map.of(recordKey(i, e.getField()), e.getMessage()));
             }
         }
-        ImportOperation operation = importOperationRepository.save(ImportOperation.builder()
-                .status(ImportStatus.SUCCESS)
-                .person(personRepository.getReferenceById(user.getId()))
-                .addedCount(requests.size())
-                .build());
-        return importOperationMapper.toResponse(operation);
+        return importOperationMapper.toResponse(saveOperation(user, ImportStatus.SUCCESS, requests.size()));
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void saveFailed(PersonDetails user) {
-        importOperationRepository.save(ImportOperation.builder()
-                .status(ImportStatus.FAILED)
+        saveOperation(user, ImportStatus.FAILED, null);
+    }
+
+    private ImportOperation saveOperation(PersonDetails user, ImportStatus status, Integer addedCount) {
+        return importOperationRepository.save(ImportOperation.builder()
+                .status(status)
                 .person(personRepository.getReferenceById(user.getId()))
+                .addedCount(addedCount)
                 .build());
     }
 
     @Transactional(readOnly = true)
     public List<ImportOperationResponse> findHistory(PersonDetails user) {
         List<ImportOperation> operations = user.getRole() == Role.ADMIN
-                ? importOperationRepository.findAllWithPerson()
-                : importOperationRepository.findAllByPersonId(user.getId());
-        List<ImportOperationResponse> response = new ArrayList<>();
-        for (ImportOperation operation : operations) {
-            response.add(importOperationMapper.toResponse(operation));
-        }
-        return response;
+                ? importOperationRepository.findAllByOrderByIdDesc()
+                : importOperationRepository.findByPersonIdOrderByIdDesc(user.getId());
+        return operations.stream().map(importOperationMapper::toResponse).toList();
     }
 
     private List<OrganizationRequest> parse(MultipartFile file) {
@@ -85,7 +81,7 @@ public class ImportService {
         try (InputStream inputStream = file.getInputStream()) {
             requests = jsonMapper.readValue(inputStream, new TypeReference<>() {});
         } catch (IOException | JacksonException e) {
-            requests = null;
+            throw fileError("import.error.invalid_json");
         }
         if (requests == null) {
             throw fileError("import.error.invalid_json");

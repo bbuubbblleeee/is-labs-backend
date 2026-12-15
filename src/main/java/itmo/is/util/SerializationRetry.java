@@ -1,13 +1,10 @@
 package itmo.is.util;
 
-import java.sql.SQLException;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 
 public final class SerializationRetry {
     private static final int MAX_ATTEMPTS = 10;
-    // постгрес обрывает транзакцию repeatable read/serializable с кодом 40001, если она конфликтует с параллельной
-    private static final String SERIALIZATION_FAILURE_CODE = "40001";
 
     private SerializationRetry() {}
 
@@ -16,7 +13,7 @@ public final class SerializationRetry {
             try {
                 return action.get();
             } catch (RuntimeException e) {
-                if (attempt == MAX_ATTEMPTS || !isSerializationFailure(e)) {
+                if (attempt == MAX_ATTEMPTS || !SqlStates.contains(e, SqlStates.SERIALIZATION_FAILURE)) {
                     throw e;
                 }
                 pause(attempt);
@@ -29,16 +26,6 @@ public final class SerializationRetry {
             action.run();
             return null;
         });
-    }
-
-    private static boolean isSerializationFailure(Throwable exception) {
-        for (Throwable cause = exception; cause != null && cause.getCause() != cause; cause = cause.getCause()) {
-            if (cause instanceof SQLException sqlException
-                    && SERIALIZATION_FAILURE_CODE.equals(sqlException.getSQLState())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static void pause(int attempt) {

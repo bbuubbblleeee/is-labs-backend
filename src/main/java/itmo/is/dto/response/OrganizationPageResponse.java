@@ -1,18 +1,10 @@
 package itmo.is.dto.response;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-
 import java.util.List;
 
-@Getter
-@AllArgsConstructor
-@NoArgsConstructor
-public class OrganizationPageResponse {
-    private List<OrganizationResponse> content;
-    private long totalElements;
-    private int totalPages;
-    private int number;
-    private int size;
-}
+public record OrganizationPageResponse(
+        List<OrganizationResponse> content,
+        long totalElements,
+        int totalPages,
+        int number,
+        int size) {}

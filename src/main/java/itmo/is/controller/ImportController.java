@@ -23,7 +23,6 @@ public class ImportController {
         try {
             return SerializationRetry.run(() -> importService.importFile(file, user));
         } catch (RuntimeException e) {
-            //todo: может ловить не runtime
             importService.saveFailed(user);
             throw e;
         }

@@ -2,7 +2,7 @@ package itmo.is.exception;
 
 import lombok.Getter;
 
-public class BadRequestException extends RuntimeException implements FieldAware {
+public class BadRequestException extends RuntimeException {
     @Getter
     private final String field;
 

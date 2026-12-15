@@ -12,9 +12,7 @@ import org.jspecify.annotations.Nullable;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class ImportOperation {
     @Id
-    //todo: мб поменять на GenerationType.IDENTITY, везде глянуть
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "import_seq_gen")
-    @SequenceGenerator(name = "import_seq_gen", sequenceName = "import_operation_seq", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
     private Long id;
 
     @NotNull
@@ -23,8 +21,7 @@ public class ImportOperation {
     private ImportStatus status;
 
     @NotNull
-    @ManyToOne(optional = false)
-    @JoinColumn(nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Person person;
 
     @Nullable
