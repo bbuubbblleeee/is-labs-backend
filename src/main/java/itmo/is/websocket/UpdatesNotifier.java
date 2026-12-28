@@ -13,6 +13,10 @@ public class UpdatesNotifier {
     private final UpdatesWebSocketHandler updatesWebSocketHandler;
     private final JsonMapper jsonMapper;
 
+    public void refreshAll() {
+        updatesWebSocketHandler.broadcast("{}");
+    }
+
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onEntityChanged(EntityChangedEvent event) {
         updatesWebSocketHandler.broadcast(jsonMapper.writeValueAsString(event));

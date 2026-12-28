@@ -3,7 +3,6 @@ package itmo.is.service;
 import itmo.is.dto.request.AddressRequest;
 import itmo.is.dto.request.OrganizationRequest;
 import itmo.is.dto.response.ImportOperationResponse;
-import itmo.is.exception.BadRequestException;
 import itmo.is.exception.ImportFileException;
 import itmo.is.mapper.ImportOperationMapper;
 import itmo.is.model.ImportOperation;
@@ -11,61 +10,78 @@ import itmo.is.model.ImportStatus;
 import itmo.is.model.PersonDetails;
 import itmo.is.model.Role;
 import itmo.is.repository.ImportOperationRepository;
-import itmo.is.repository.PersonRepository;
 import itmo.is.util.Messages;
+import itmo.is.util.SerializationRetry;
+import itmo.is.util.SqlStates;
+import itmo.is.websocket.UpdatesNotifier;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @Service
 @RequiredArgsConstructor
 public class ImportService {
+    private static final Logger LOG = Logger.getLogger(ImportService.class.getName());
+
     private final JsonMapper jsonMapper;
-    private final OrganizationService organizationService;
+    private final ImportAttemptService importAttemptService;
     private final ImportOperationRepository importOperationRepository;
-    private final PersonRepository personRepository;
+    private final ImportHistory history;
+    private final UpdatesNotifier updates;
     private final Validator validator;
     private final Messages messages;
     private final ImportOperationMapper importOperationMapper;
 
-    @Transactional(isolation = Isolation.SERIALIZABLE)
     public ImportOperationResponse importFile(MultipartFile file, PersonDetails user) {
-        List<OrganizationRequest> requests = parse(file);
-        validate(requests);
-        for (int i = 0; i < requests.size(); i++) {
-            try {
-                organizationService.save(requests.get(i));
-            } catch (BadRequestException e) {
-                throw new ImportFileException(messages.getMessage("import.error.invalid_file"),
-                        Map.of(recordKey(i, e.getField()), e.getMessage()));
+        long id = history.begin(user, file.getOriginalFilename());
+        try {
+            byte[] bytes = read(file);
+            List<OrganizationRequest> requests = parse(bytes);
+            validate(requests);
+            ImportOperationResponse response = SerializationRetry.run(() -> runAttempt(id, bytes, requests));
+            // после решения о коммите narayana может завершать pg при восстановлении
+            if (history.status(id) != ImportStatus.SUCCESS) {
+                throw pending(id);
             }
+            updates.refreshAll();
+            return response;
+        } catch (RuntimeException e) {
+            history.finishFailed(id, e);
+            throw e;
+        } finally {
+            history.release(id);
         }
-        return importOperationMapper.toResponse(saveOperation(user, ImportStatus.SUCCESS, requests.size()));
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void saveFailed(PersonDetails user) {
-        saveOperation(user, ImportStatus.FAILED, null);
+    private ImportOperationResponse runAttempt(long id, byte[] bytes, List<OrganizationRequest> requests) {
+        var completion = new ImportAttemptService.Completion();
+        try {
+            return importAttemptService.importAttempt(id, bytes, requests, completion);
+        } catch (RuntimeException e) {
+            if (SqlStates.contains(e, SqlStates.SERIALIZATION_FAILURE) && !completion.rolledBack()) {
+                LOG.log(Level.WARNING, "Импорт " + id + ": откат после 40001 не подтверждён", e);
+                throw pending(id);
+            }
+            throw e;
+        }
     }
 
-    private ImportOperation saveOperation(PersonDetails user, ImportStatus status, Integer addedCount) {
-        return importOperationRepository.save(ImportOperation.builder()
-                .status(status)
-                .person(personRepository.getReferenceById(user.getId()))
-                .addedCount(addedCount)
-                .build());
+    private ResponseStatusException pending(long id) {
+        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "Импорт №" + id + " ещё завершается. Проверьте его статус в истории.");
     }
 
     @Transactional(readOnly = true)
@@ -76,11 +92,28 @@ public class ImportService {
         return operations.stream().map(importOperationMapper::toResponse).toList();
     }
 
-    private List<OrganizationRequest> parse(MultipartFile file) {
+    @Transactional(readOnly = true)
+    public String findFileKey(long id, PersonDetails user) {
+        return importOperationRepository.findById(id)
+                .filter(row -> user.getRole() == Role.ADMIN || row.getPerson().getId().equals(user.getId()))
+                .filter(row -> row.getStatus() == ImportStatus.SUCCESS && row.getObjectKey() != null)
+                .map(ImportOperation::getObjectKey)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Файл импорта не найден."));
+    }
+
+    private byte[] read(MultipartFile file) {
+        try {
+            return file.getBytes();
+        } catch (IOException e) {
+            throw fileError("import.error.invalid_json");
+        }
+    }
+
+    private List<OrganizationRequest> parse(byte[] bytes) {
         List<OrganizationRequest> requests;
-        try (InputStream inputStream = file.getInputStream()) {
-            requests = jsonMapper.readValue(inputStream, new TypeReference<>() {});
-        } catch (IOException | JacksonException e) {
+        try {
+            requests = jsonMapper.readValue(bytes, new TypeReference<>() {});
+        } catch (JacksonException e) {
             throw fileError("import.error.invalid_json");
         }
         if (requests == null) {

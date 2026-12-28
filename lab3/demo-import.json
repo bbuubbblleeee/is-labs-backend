@@ -1,0 +1,11 @@
+[
+  {
+    "name": "Проверка импорта",
+    "fullName": "ЛР3 — проверка импорта",
+    "annualTurnover": 1000,
+    "employeesCount": 5,
+    "coordinates": { "x": 10, "y": 2.5 },
+    "officialAddress": { "street": "Кронверкский проспект, 49", "town": { "x": 1, "y": 2, "z": 3 } },
+    "postalAddress": { "street": "Биржевая линия, 14", "town": null }
+  }
+]

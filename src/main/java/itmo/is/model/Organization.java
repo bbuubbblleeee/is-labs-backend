@@ -6,12 +6,16 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import org.hibernate.annotations.Cache;
+import org.hibernate.annotations.CacheConcurrencyStrategy;
+
 import lombok.*;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Date;
 
 @Entity
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 @Table(check = {
         @CheckConstraint(name = "organization_positive_id", constraint = "id > 0"),
         @CheckConstraint(name = "organization_nonblank_name", constraint = "length(trim(name)) > 0"),

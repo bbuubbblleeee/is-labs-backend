@@ -6,8 +6,6 @@ import itmo.is.util.SqlStates;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -24,14 +22,19 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.server.ResponseStatusException;
+
+import itmo.is.storage.ImportFileStorage.StorageUnavailableException;
 
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 @RestControllerAdvice
 @RequiredArgsConstructor
 public class GlobalExceptionHandler {
-    private static final Log log = LogFactory.getLog(GlobalExceptionHandler.class);
+    private static final Logger log = Logger.getLogger(GlobalExceptionHandler.class.getName());
     private final Messages messages;
 
     @ExceptionHandler(value = ResourceNotFoundException.class)
@@ -115,6 +118,17 @@ public class GlobalExceptionHandler {
         return handleException((Exception) exception);
     }
 
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> handleStatus(ResponseStatusException exception) {
+        return error(exception.getStatusCode(), exception.getReason(), Map.of());
+    }
+
+    @ExceptionHandler(StorageUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleStorageUnavailable(StorageUnavailableException exception) {
+        log.log(Level.WARNING, exception.getMessage(), exception);
+        return error(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage(), Map.of());
+    }
+
     @ExceptionHandler(value = Exception.class)
     public ResponseEntity<ErrorResponse> handleException(Exception exception) {
         if (exception instanceof org.springframework.web.ErrorResponse springError) {
@@ -124,10 +138,13 @@ public class GlobalExceptionHandler {
         if (SqlStates.contains(exception, SqlStates.SERIALIZATION_FAILURE)) {
             return error(HttpStatus.CONFLICT, messages.getMessage("error.serialization_failure"), Map.of());
         }
+        if (SqlStates.contains(exception, "08") || SqlStates.contains(exception, "57P0")) {
+            return error(HttpStatus.SERVICE_UNAVAILABLE, "База данных временно недоступна.", Map.of());
+        }
         if (SqlStates.contains(exception, SqlStates.INTEGRITY_VIOLATION_CLASS)) {
             return error(HttpStatus.CONFLICT, messages.getMessage("error.integrity_violation"), Map.of());
         }
-        log.error("Необработанная ошибка", exception);
+        log.log(Level.SEVERE, "Необработанная ошибка", exception);
         return error(HttpStatus.INTERNAL_SERVER_ERROR, messages.getMessage("error.server_error"), Map.of());
     }
 

@@ -24,7 +24,7 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
     Page<Organization> findAll(Specification<Organization> spec, Pageable pageable);
 
     @EntityGraph("Organization.details")
-    Optional<Organization> findWithRelationsById(Long id);
+    Optional<Organization> findById(Long id);
 
     @EntityGraph("Organization.details")
     List<Organization> findByTypeInOrderByIdAsc(Collection<OrganizationType> types);

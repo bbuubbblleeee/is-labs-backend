@@ -9,6 +9,7 @@ public class ImportOperationMapper {
 
     public ImportOperationResponse toResponse(ImportOperation operation) {
         return new ImportOperationResponse(operation.getId(), operation.getStatus(),
-                operation.getPerson().getUsername(), operation.getAddedCount());
+                operation.getPerson().getUsername(), operation.getAddedCount(),
+                operation.getObjectKey() == null ? null : operation.getFileName());
     }
 }

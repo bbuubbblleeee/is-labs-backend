@@ -10,6 +10,7 @@ import org.springframework.web.multipart.support.StandardServletMultipartResolve
 import tools.jackson.databind.json.JsonMapper;
 
 @Configuration
+@EnableAspectJAutoProxy
 @ComponentScan(
     basePackages = "itmo.is",
     excludeFilters = {

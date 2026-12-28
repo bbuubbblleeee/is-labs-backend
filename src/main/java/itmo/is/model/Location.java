@@ -2,9 +2,13 @@ package itmo.is.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import org.hibernate.annotations.Cache;
+import org.hibernate.annotations.CacheConcurrencyStrategy;
+
 import lombok.*;
 
 @Entity
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 @Table(check = @CheckConstraint(name = "location_positive_id", constraint = "id > 0"))
 @Builder
 @Getter

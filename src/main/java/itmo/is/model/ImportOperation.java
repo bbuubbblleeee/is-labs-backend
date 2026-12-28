@@ -26,4 +26,16 @@ public class ImportOperation {
 
     @Nullable
     private Integer addedCount;
+
+    @Nullable
+    private String fileName;
+
+    @Nullable
+    private String objectKey;
+
+    public void succeed(int addedCount, String objectKey) {
+        this.addedCount = addedCount;
+        this.objectKey = objectKey;
+        this.status = ImportStatus.SUCCESS;
+    }
 }

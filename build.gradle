@@ -10,6 +10,11 @@ repositories {
     mavenCentral()
 }
 
+configurations {
+    tomcatLib
+    providedCompile.extendsFrom(tomcatLib)
+}
+
 dependencies {
     implementation platform('org.springframework:spring-framework-bom:7.0.10')
     implementation platform('org.springframework.data:spring-data-bom:2026.0.2')
@@ -17,6 +22,7 @@ dependencies {
 
 
     implementation 'org.springframework:spring-webmvc'
+    implementation 'org.aspectj:aspectjweaver:1.9.25.1'
     implementation 'org.springframework.security:spring-security-web'
     implementation 'org.springframework.security:spring-security-config'
     implementation 'org.springframework:spring-orm'
@@ -26,8 +32,18 @@ dependencies {
     implementation 'tools.jackson.core:jackson-databind:3.2.2'
     implementation 'org.hibernate.validator:hibernate-validator:9.0.1.Final'
     implementation 'org.hibernate.orm:hibernate-core:7.4.18.Final'
-    runtimeOnly 'org.postgresql:postgresql:42.7.7'
-    implementation 'com.zaxxer:HikariCP:6.3.0'
+    implementation 'org.postgresql:postgresql:42.7.7'
+    compileOnly 'org.apache.tomcat:tomcat-dbcp:11.0.26'
+    tomcatLib 'jakarta.transaction:jakarta.transaction-api:2.0.1'
+    implementation 'org.jboss.narayana.jta:narayana-jta:7.3.4.Final'
+    implementation 'org.hibernate.orm:hibernate-jcache:7.4.18.Final'
+    runtimeOnly 'org.ehcache:ehcache:3.11.1:jakarta'
+    implementation platform('software.amazon.awssdk:bom:2.59.7')
+    implementation('software.amazon.awssdk:s3') {
+        exclude group: 'software.amazon.awssdk', module: 'apache-client'
+        exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+    }
+    implementation 'software.amazon.awssdk:url-connection-client'
     runtimeOnly 'org.glassfish.expressly:expressly:6.0.0'
     compileOnly 'org.projectlombok:lombok:1.18.48'
     annotationProcessor 'org.projectlombok:lombok:1.18.48'
@@ -37,7 +53,17 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+processResources {
+    exclude 'db*.properties'
+}
+
+tasks.register('copyTomcatLib', Copy) {
+    from configurations.tomcatLib
+    into layout.buildDirectory.dir('tomcat-lib')
+}
+
 war {
+    dependsOn copyTomcatLib
     archiveFileName = 'app.war'
     // Собранный фронтенд (cd ../frontend && npm run build) кладётся в корень war и раздаётся из WebConfig
     from("${rootDir}/../frontend/dist")

@@ -37,6 +37,7 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
+                    .requestMatchers("/api/admin/cache/logging").hasRole("ADMIN")
                     .requestMatchers("/api/**", "/ws/**").authenticated()
                     .anyRequest().permitAll())
             .exceptionHandling(e -> e

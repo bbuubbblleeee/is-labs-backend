@@ -29,6 +29,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
@@ -52,18 +53,26 @@ public class OrganizationService {
 
     @Transactional(readOnly = true)
     public @NonNull OrganizationResponse findById(@NonNull Long id) {
-        Organization organization = getById(id);
-        return organizationMapper.toResponse(organization);
+        return organizationMapper.toResponse(getById(id));
     }
 
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public @NonNull OrganizationResponse save(@NonNull OrganizationRequest request) {
+        Organization saved = insert(request);
+        publish(ActionType.CREATE, saved.getId());
+        return organizationMapper.toResponse(saved);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void saveForImport(OrganizationRequest request) {
+        insert(request);
+    }
+
+    private Organization insert(OrganizationRequest request) {
         assertFullNameUnique(request.fullName(), null);
         Organization organization = new Organization();
         update(organization, request);
-        Organization saved = organizationRepository.save(organization);
-        publish(ActionType.CREATE, saved.getId());
-        return organizationMapper.toResponse(saved);
+        return organizationRepository.save(organization);
     }
 
     @Transactional(isolation = Isolation.SERIALIZABLE)
@@ -86,7 +95,7 @@ public class OrganizationService {
     }
 
     private @NonNull Organization getById(@NonNull Long id) {
-        return organizationRepository.findWithRelationsById(id)
+        return organizationRepository.findById(id)
                 .orElseThrow(() -> notFound(id));
     }
 
